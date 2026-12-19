@@ -54,7 +54,23 @@ export function runHumanizerLint(text: string, replies: string[], language: 'id'
       script,
       '--stdin',
       '--stdin-filename', 'threads-post.txt',
-      '--lang', language === 'vi' ? 'en' : language, // analyzer hỗ trợ id/en; bản tiếng Việt phân tích bằng heuristic tiếng Anh
+      // Map vi -> en là quyết định CÓ CHỦ ĐÍCH, không phải quên: analyzer của
+      // humanizer-lint (bản skill hiện tại, ví dụ 1.5.1) chỉ hỗ trợ 'id' và 'en',
+      // chưa hỗ trợ 'vi'. Bài tiếng Việt vì thế được chấm bằng heuristic tiếng Anh.
+      //
+      // Rủi ro false-positive: câu tiếng Việt hoàn toàn tự nhiên có thể bị báo
+      // pattern "viết như AI" (từ lặp, cấu trúc đều...) hoặc ngược lại bỏ sót
+      // violation thật, vì heuristic Anh không khớp ngữ pháp tiếng Việt. Hệ quả:
+      // điểm số với bài vi CHỈ mang tính tham khảo — app không chặn publish
+      // chỉ vì analyzer không hiểu vi; verdict PASS của analyzer vẫn được tin
+      // ở humanizerLintPassed() bên dưới.
+      //
+      // Kế hoạch: khi upstream humanizer-lint hỗ trợ 'vi' thì đổi dòng dưới thành
+      // truyền thẳng `language` (vi -> vi). Nếu upstream không bao giờ hỗ trợ,
+      // cân nhắc fallback SKIP có chủ đích kèm ghi chú trong report (issue I6 /
+      // task T3 — quyết định phải có test đi kèm). Xem thêm docs/RELEASE_READINESS.md
+      // mục 6.
+      '--lang', language === 'vi' ? 'en' : language,
       '--domain', 'prose',
       '--no-ignore',
       '--json',

@@ -17,8 +17,27 @@ import { reservePrimarySource, releasePrimarySourceReservation } from './lib/con
 import { applyConfigImport, createConfigExport, validateConfigImport } from './lib/config-transfer';
 import { ALLOWED_SETTING_KEYS } from './lib/settings-validation';
 import { APP_VERSION_LABEL } from './lib/app-version';
-import { compareVersions, parseVersion } from './lib/update-check';
 import { humanizerLintPassed } from './lib/humanizer-lint';
+
+// Version helpers only. The old "check GitHub Releases for a newer upstream
+// version" flow was removed (de-branded, self-contained build): the orphan
+// update API route is gone and nothing calls out to api.github.com anymore.
+// parseVersion/compareVersions live inline here because this checker is their
+// only remaining consumer (lib/update-check.ts was deleted).
+function parseVersion(value: string): [number, number, number] | null {
+  const match = value.trim().replace(/^v/i, '').match(/^(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$/);
+  return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : null;
+}
+
+function compareVersions(left: string, right: string): number {
+  const a = parseVersion(left);
+  const b = parseVersion(right);
+  if (!a || !b) return 0;
+  for (let index = 0; index < 3; index++) {
+    if (a[index] !== b[index]) return a[index] > b[index] ? 1 : -1;
+  }
+  return 0;
+}
 
 const humanizerPass = { status: 'PASS' as const, score: 100, language: 'id', violations: [], suppressed: 0, version: '1.5.1' };
 assert.equal(humanizerLintPassed(humanizerPass), true);

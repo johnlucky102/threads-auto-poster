@@ -90,12 +90,26 @@ async function main() {
   const openReplyAudience = evaluateReplyPost({ ...discovered, post: { ...discovered.post, id: 'post-open-audience', reply_audience: 'EVERYONE' } }, target, now);
   assert.equal(openReplyAudience.skipped, false);
 
-  // Case tiếng Việt: target language 'vi' (insert trực tiếp vì validateReplyTargetInput hiện chưa cho phép 'vi').
-  const viTargetInsert = db.prepare('INSERT INTO reply_targets (target_type, label, value, config_json, enabled, weight, created_at, updated_at) VALUES (?, ?, ?, ?, 1, ?, ?, ?)')
-    .run('keyword', 'Công cụ tự động đăng bài Threads', 'công cụ tự động', JSON.stringify({ language: 'vi' }), 2, now, now);
-  const viTarget = getReplyTarget(Number(viTargetInsert.lastInsertRowid), db);
+  // Case tiếng Việt: target language 'vi' phải đi qua validateReplyTargetInput/addReplyTarget (không insert tay).
+  const viTargetResult = addReplyTarget({
+    target_type: 'keyword',
+    label: 'Công cụ tự động đăng bài Threads',
+    value: 'công cụ tự động',
+    config: { language: 'vi' },
+    weight: 2,
+  }, db);
+  assert.ok(!('error' in viTargetResult));
+  const viTarget = getReplyTarget(viTargetResult.id, db);
   assert.ok(viTarget);
   assert.equal(viTarget.config.language, 'vi');
+  const invalidLanguage = addReplyTarget({
+    target_type: 'keyword',
+    label: 'Target bahasa tidak valid',
+    value: 'bahasa tidak valid',
+    config: '{"language":"xx"}',
+    weight: 1,
+  }, db);
+  assert.ok('error' in invalidLanguage);
 
   const viDiscovered = {
     targetId: viTarget.id,
