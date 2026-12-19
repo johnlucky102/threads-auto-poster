@@ -13,7 +13,6 @@
 </p>
 
 <p align="center">
-  <a href="https://yanstd888.github.io/threads-auto-poster/">Project site</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#features">Features</a> ·
   <a href="#supported-cli-tools">Supported CLI tools</a> ·
@@ -28,12 +27,6 @@
   <img alt="Node.js 22 or newer" src="https://img.shields.io/badge/node.js-22%2B-339933.svg">
   <img alt="SQLite storage" src="https://img.shields.io/badge/storage-SQLite-003B57.svg">
   <img alt="Self hosted" src="https://img.shields.io/badge/deployment-self--hosted-7c3aed.svg">
-</p>
-
-<p align="center">
-  <a href="https://www.producthunt.com/products/threads-auto-poster/reviews/new?utm_source=badge-product_review&utm_medium=badge&utm_source=badge-threads-auto-poster" target="_blank" rel="noopener noreferrer">
-    <img src="https://api.producthunt.com/widgets/embed-image/v1/product_review.svg?product_id=1348802&theme=light" alt="Threads Auto Poster - A self-hosted Threads scheduler with AI-assisted drafts | Product Hunt" style="width: 250px; height: 54px;" width="250" height="54" />
-  </a>
 </p>
 
 ---
@@ -153,7 +146,7 @@ The command must print `HERMES_OK`. Then configure the matching provider and mod
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/yanstd888/threads-auto-poster.git
+git clone https://github.com/johnlucky102/threads-auto-poster.git
 cd threads-auto-poster
 ```
 
@@ -285,7 +278,7 @@ Keep `.env.local`, `data/`, and backups outside Git. The restore path requires e
 
 ## Updating from GitHub
 
-The dashboard displays the installed version and checks the public GitHub Releases feed. If a newer release exists, it shows a notification with a link to the release page.
+The dashboard displays the installed version. Updates are always manual and reviewable by the operator.
 
 Updates are manual and reviewable:
 
