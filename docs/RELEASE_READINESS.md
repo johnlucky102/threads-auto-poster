@@ -110,5 +110,13 @@ App **không** gửi telemetry/analytics về bên thứ ba, không tự "phone-
 
 ## 7. Clean-clone acceptance (release 0.4.0)
 
-- Môi trường kiểm tra: **không có Docker** (`docker: command not found`) → dùng fallback clean-clone từ branch `chore/release-0.4.0-readiness` trên fork `johnlucky102/threads-auto-poster` vào thư mục tạm, `npm ci`, `npm run build`, start port 4100, smoke test `curl /login` (expect 200 + title), rồi re-run axe-core offline trên HTML thật của các trang lấy từ port 4100 để xác nhận các vi phạm a11y đã fix không còn, dừng server.
-- Kết quả thật: sẽ được ghi vào mục này ngay sau khi chạy clean-clone (commit tiếp theo trên branch này).
+- Môi trường kiểm tra: **không có Docker** (`docker: command not found`) → fallback clean-clone từ branch `chore/release-0.4.0-readiness` trên fork `johnlucky102/threads-auto-poster`.
+
+**Kết quả clean-clone (2026-12-19) — PASS:**
+
+1. `git clone --depth 1 --branch chore/release-0.4.0-readiness` vào thư mục tạm → HEAD = `db35e11`, `package.json` = `0.4.0`; clone **không có** `.env.local` và `data/app.db` (đúng chuẩn public), có `.env.example`.
+2. `npm ci` → OK, `found 0 vulnerabilities`.
+3. Full gate trong clean-clone: `npx tsc --noEmit` = 0 lỗi; `npx eslint .` = 0; `npx tsx check-content-and-schedule.ts` = 3 PASS; `npm run check:reply-agent` = PASS; `npm run build` = OK (`threads-auto-poster@0.4.0`).
+4. Tạo `.env.local` giá trị giả chỉ trong bản clone tạm, start port **4100** → `GET /login` = **200**, có `<title>Threads Control</title>` và form đăng nhập; login thử bằng mật khẩu giả = 200; cả 9 trang (`/login` + 8 trang dashboard) đều trả 200.
+5. Re-run **axe-core offline trên HTML thật lấy từ port 4100** (9 trang, đã login): **0 violations** ở cả 9 trang (wcag2a/2aa/21a/21aa) — các vi phạm `select-name`/`button-name`/`label` phát hiện trên bản cũ (port 4000) **đã được fix hết** trong 0.4.0. (Lưu ý: rule `color-contrast` không chạy được trong jsdom do thiếu canvas — cần kiểm bằng trình duyệt thật, đã ghi ở mục 4.)
+6. Dừng server port 4100 (kill PID), server production ở port 4000 của main repo **không bị đụng** (vẫn 200 sau khi dừng).
