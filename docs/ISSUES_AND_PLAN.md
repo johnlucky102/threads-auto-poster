@@ -30,7 +30,7 @@ So với HEAD (git stash kiểm chứng): `check:reply-agent` **PASS** ở HEAD 
 ## 2. Plan fix triệt để
 
 ### Đợt 1 — Security & regression (làm ngay)
-1. **I1**: ✅ Đã scrub `.env.example` về `GITHUB_TOKEN=ghp_replace_with_your_own_token`. **Việc của bạn**: revoke token `github_pat_11BJ7...` tại https://github.com/settings/tokens (token này từng nằm trong file tracked — coi như đã leak), rồi tạo token mới chỉ để trong `.env.local`. Thêm rule secret-scan (gitleaks/trufflehog) vào CI để chặn pattern `github_pat_` trong mọi file tracked kể cả `.env.example`.
+1. **I1**: ✅ Đã scrub `.env.example` về `GITHUB_TOKEN=ghp_replace_with_your_own_token`. **Việc của bạn**: revoke token `github_pat_…` tại https://github.com/settings/tokens (token này từng nằm trong file tracked — coi như đã leak), rồi tạo token mới chỉ để trong `.env.local`. Thêm rule secret-scan (gitleaks/trufflehog) vào CI để chặn pattern `github_pat_` trong mọi file tracked kể cả `.env.example`.
 2. **I2** (fix triệt để, không vá chắp vá): biến `POSITIONING_TERMS` thành map theo ngôn ngữ: giữ `POSITIONING_TERMS_ID/EN` hiện tại, thêm `POSITIONING_TERMS_VI` (ví dụ: `công cụ, tự động, lên lịch, đăng bài, nội dung, threads, tài khoản, nội dung`…) và chọn bộ theo `detectReplyLanguage(post.text)`; đồng thời cân bằng lại `contextScore` để một post liên quan không bị rớt chỉ vì positioning ngôn ngữ khác. Mở rộng `scripts/check-reply-agent.ts` thêm case post tiếng Việt liên quan (phải `skipped=false`, score ≥ 80) và case unrelated tiếng Việt (phải `skipped=true`). Acceptance: `npm run check:reply-agent` PASS cả case id lẫn vi.
 3. **I3**: xoá 3 import thừa ở `app/dashboard/settings/page.tsx`. Acceptance: `npx eslint .` không còn warning.
 
