@@ -19,5 +19,6 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit --pretty false
       - run: npx tsx check-content-and-schedule.ts
+      - run: npm run check:reply-agent
       - run: npm run build
       - run: docker build --tag threads-auto-poster:${GITHUB_REF_NAME} .

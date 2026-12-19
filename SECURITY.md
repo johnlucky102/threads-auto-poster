@@ -17,6 +17,10 @@ Do not include real tokens, passwords, private keys, or production data in a rep
 
 The maintainer will acknowledge receipt when practical, reproduce the report, coordinate a fix, and publish a release note when disclosure is safe.
 
+## Threat model
+
+The full threat model (assets, attack surface, SSRF guards, deployment boundary) lives in [docs/RELEASE_READINESS.md](docs/RELEASE_READINESS.md#1-threat-model). Key rule for secrets: **if any token is ever exposed — a Threads access token, `GITHUB_TOKEN`, `JWT_SECRET`, or `TOKEN_ENCRYPTION_KEY`, even in a tracked file — revoke it immediately at the provider** (Meta app settings / GitHub token settings) and rotate the value in `.env.local`. Note that changing `TOKEN_ENCRYPTION_KEY` makes previously stored Threads tokens unreadable, so reconnect the Threads account afterwards.
+
 ## Self-hosting security baseline
 
 - Set unique `JWT_SECRET`, `ADMIN_PASSWORD`, and `TOKEN_ENCRYPTION_KEY` values.

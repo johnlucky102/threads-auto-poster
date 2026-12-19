@@ -178,7 +178,7 @@ function normalizeTargetConfig(value: ReplyTargetConfig | string | null | undefi
     const config: ReplyTargetConfig = {
       includeTerms: list('includeTerms', 30),
       excludeTerms: list('excludeTerms', 30),
-      language: object.language === undefined ? undefined : ['match_target', 'id', 'en'].includes(String(object.language)) ? object.language as ReplyLanguageMode : (() => { throw new Error('language tidak valid'); })(),
+      language: object.language === undefined ? undefined : ['match_target', 'id', 'en', 'vi'].includes(String(object.language)) ? object.language as ReplyLanguageMode : (() => { throw new Error('language tidak valid'); })(),
       searchType: object.searchType === undefined ? undefined : object.searchType === 'TOP' || object.searchType === 'RECENT' ? object.searchType : (() => { throw new Error('searchType tidak valid'); })(),
       accounts,
       keywords: list('keywords', 30),

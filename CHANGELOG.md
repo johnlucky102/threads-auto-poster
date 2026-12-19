@@ -2,6 +2,28 @@
 
 All notable project changes are recorded here.
 
+## 0.4.0 - unreleased
+
+### Added
+
+- Vietnamese (`vi`) UI locale end-to-end: full `vi` dictionary in `lib/ui-translations.ts`, three-language `copy(vi, id, en)` across the Reply Agent page, three-branch strings on the Settings page (daily-capacity hint, pillar/composition forms, kill switch), and a `VI` option for pillar/composition language. `vi` is the default `ui_locale`.
+- Reply Agent positioning terms per language (`id`/`en`/`vi`) selected by `detectReplyLanguage`, so Vietnamese posts are scored correctly by the reply quality gate; `npm run check:reply-agent` covers both `id` and `vi` cases.
+- CI: `npm run check:reply-agent` added to the CI and release workflows, and secret-pattern guards extended with `github_pat_`/`ghp_`/`gho_`/`ghu_`/`ghs_`/`github_token`.
+
+### Changed
+
+- De-brand to the `johnlucky102/threads-auto-poster` fork: clone URL, placeholder FUNDING, removal of the orphaned `/api/update` route. The dashboard only displays the installed version; updates stay manual.
+- Next.js 16.5.3 with a `tar` override; Hermes Agent >= 0.19 CLI compatibility.
+
+### Security
+
+- SSRF hardening: source URLs whose DNS resolves to private, loopback, link-local, or CGNAT addresses are rejected before fetch (DNS-rebinding guard), in both source-context fetching and the health-check route; health-check fallback now also covers HTTP 406/501.
+- Scrubbed a leaked GitHub PAT pattern from tracked example env files; CI secret scanning blocks token patterns in all tracked files.
+
+### Fixed
+
+- `check:reply-agent` regression that skipped relevant Vietnamese posts (`relevance_below_threshold`) and lint warnings for unused imports in the settings page.
+
 ## 0.3.5 - 2026-11-05
 
 ### Fixed
