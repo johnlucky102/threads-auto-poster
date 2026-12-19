@@ -51,8 +51,23 @@ export interface CandidateUpsertResult {
   skipped: boolean;
 }
 
-const POSITIONING_TERMS = new Set('umkm usaha bisnis builder developer coding website web ai automation otomasi agent workflow landing page seo toko tim'.split(' '));
-const STOP_WORDS = new Set('yang dan untuk dengan dari pada ini itu di ke adalah sebagai bisa agar atau juga dalam karena buat bagi sudah akan tidak lebih jika kamu kami saya the and for with from this that are is to of a in on your you'.split(' '));
+type ReplyPostLanguage = 'id' | 'en' | 'vi';
+
+// Bộ từ định vị theo ngôn ngữ: post tiếng nào thì so khớp với bộ keyword của tiếng đó,
+// nên ACCOUNT_POSITIONING bằng tiếng Việt không còn làm mất điểm context với post id/en.
+const POSITIONING_TERMS: Record<ReplyPostLanguage, Set<string>> = {
+  id: new Set('umkm usaha bisnis builder developer coding website web ai automation otomasi agent workflow landing page seo toko tim'.split(' ')),
+  en: new Set('umkm business businesses builder developer coding website web ai automation agent workflow landing page seo store team content schedule scheduling post posting chatbot threads'.split(' ')),
+  vi: new Set('công cụ tự động lên lịch đăng bài soạn nội dung threads tài khoản website umkm ai automation chatbot kinh doanh'.split(' ')),
+};
+
+const POSITIONING_TERMS_ALL: Set<string> = new Set([
+  ...POSITIONING_TERMS.id,
+  ...POSITIONING_TERMS.en,
+  ...POSITIONING_TERMS.vi,
+]);
+
+const STOP_WORDS = new Set('yang dan untuk dengan dari pada ini itu di ke adalah sebagai bisa agar atau juga dalam karena buat bagi sudah akan tidak lebih jika kamu kami saya the and for with from this that are is to of a in on your you và của cho là có được khi để trong với một những các mình bạn thì sẽ đã đang không nhưng mà ra vào đến ở này kia gì'.split(' '));
 const LINK_PATTERN = /https?:\/\/[^\s]+/i;
 const GIVEAWAY_PATTERN = /\b(?:giveaway|free money|hadiah|undian|casino|judi|porn|nsfw)\b/i;
 const PROMPT_INJECTION_PATTERN = /\b(?:ignore|abaikan|lupakan)\b.{0,32}\b(?:instruction|instruksi|aturan|prompt)\b/i;
@@ -126,7 +141,7 @@ export function getReplyText(candidate: ReplyCandidate): string {
   return (candidate.edited_reply || candidate.generated_reply || '').trim();
 }
 
-export function evaluateReplyPost(discovered: DiscoveredReplyPost, target: ReplyTarget | null, now = Date.now()): { score: number; reason: string; riskFlags: string[]; skipped: boolean; skipReason: string | null; language: 'id' | 'en' | 'vi' } {
+export function evaluateReplyPost(discovered: DiscoveredReplyPost, target: ReplyTarget | null, now = Date.now()): { score: number; reason: string; riskFlags: string[]; skipped: boolean; skipReason: string | null; language: ReplyPostLanguage } {
   const post = discovered.post;
   const reasons: string[] = [];
   const blockers: string[] = [];
@@ -139,9 +154,14 @@ export function evaluateReplyPost(discovered: DiscoveredReplyPost, target: Reply
   const configuredLanguage = target?.config.language || getSetting('reply_language_mode') || 'match_target';
   const queryTerms = tokenize([discovered.query, ...(target?.config.includeTerms || [])].join(' '));
   const postTerms = tokenize(post.text);
-  const positioningTerms = tokenize(ACCOUNT_POSITIONING).filter(term => POSITIONING_TERMS.has(term));
+  const positioningTermSet = POSITIONING_TERMS[language];
+  const accountPositioningTerms = tokenize(ACCOUNT_POSITIONING).filter(term => POSITIONING_TERMS_ALL.has(term));
   const matchedQuery = queryTerms.filter(term => postTerms.includes(term));
-  const matchedPositioning = positioningTerms.filter(term => postTerms.includes(term));
+  // So khớp theo ngôn ngữ của post (bộ keyword của tiếng post) + các từ trong câu định vị của tài khoản.
+  const matchedPositioning = [...new Set([
+    ...postTerms.filter(term => positioningTermSet.has(term)),
+    ...accountPositioningTerms.filter(term => postTerms.includes(term)),
+  ])];
   const excludeTerms = tokenize((target?.config.excludeTerms || []).join(' '));
   const blockedExclude = excludeTerms.find(term => postTerms.includes(term));
 
@@ -239,7 +259,7 @@ function parseTimestamp(value?: string): number | null {
   return Number.isFinite(timestamp) ? timestamp : null;
 }
 
-function detectReplyLanguage(text: string): 'id' | 'en' | 'vi' {
+function detectReplyLanguage(text: string): ReplyPostLanguage {
   const vietnamese = (text.match(/[ăâđêôơưàáảãạắằẳẵặấầẩẫậèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộớờởỡợùúủũụưứừửữựỳýỷỹỵ]/giu) || []).length;
   const indonesian = (text.match(/\b(?:yang|dan|untuk|dengan|kalau|bisa|sudah|belum|karena|pakai|lebih|usaha|kamu|saya)\b/giu) || []).length;
   const english = (text.match(/\b(?:the|and|for|with|when|can|have|because|use|more|your|you|business|workflow)\b/giu) || []).length;
@@ -248,5 +268,7 @@ function detectReplyLanguage(text: string): 'id' | 'en' | 'vi' {
 }
 
 function tokenize(value: string): string[] {
-  return [...new Set((value.toLocaleLowerCase('id-ID').match(/[\p{L}\p{N}]{2,}/gu) || []).filter(token => !STOP_WORDS.has(token)))];
+  // Chuẩn hóa NFC để dấu tiếng Việt (ký tự tổ hợp) gộp thành một token hoàn chỉnh; thêm \p{M} cho chuỗi NFD còn sót.
+  const normalized = value.normalize('NFC').toLowerCase();
+  return [...new Set((normalized.match(/[\p{L}\p{M}\p{N}]{2,}/gu) || []).filter(token => !STOP_WORDS.has(token)))];
 }
