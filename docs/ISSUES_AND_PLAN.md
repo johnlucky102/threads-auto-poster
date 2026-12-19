@@ -71,6 +71,16 @@ Base: commit snapshot của working tree lên `main` của fork `johnlucky102/th
 
 Quy tắc chung cho mọi agent: làm việc trong worktree riêng (`/c/AI/demo/threads/.worktrees/<task>`), KHÔNG đụng vào file của task khác (bảng trên), đọc `AGENTS.md` + docs của Next.js trong `node_modules/next/dist/docs/` trước khi sửa code Next, tự review diff + chạy verify đến khi PASS rồi commit theo format chuẩn và `git push -u origin <branch>`.
 
+## 3.2 Phân chia task đợt 2 cho sub-agent (song song, branch + worktree riêng, base = main sau d9b38b1)
+
+| Branch | Agent | Task | File sở hữu | Verify bắt buộc |
+|---|---|---|---|---|
+| `fix/a-ui-vi` | task-a | A1–A4: Việt hóa UI — mở rộng `copy()` 3 ngôn ngữ ở `replies/page.tsx`, sửa chuỗi capacity ở `settings/page.tsx`, thêm chuỗi vi vào `lib/ui-translations.ts`, cập nhật README/SETUP/GETTING_STARTED, CHANGELOG 0.4.0 | `app/dashboard/replies/page.tsx`, `app/dashboard/settings/page.tsx`, `lib/ui-translations.ts`, `lib/i18n.tsx`, `README.md`, `SETUP.md`, `docs/GETTING_STARTED.md`, `CHANGELOG.md` | tsc, `eslint .`, `npm run build`, 2 checker |
+| `fix/b-reply-target-vi` | task-b | B: cho phép `language: 'vi'` trong `normalizeTargetConfig` + dùng validation trong test thay vì insert tay | `lib/reply-targets.ts`, `scripts/check-reply-agent.ts`, `app/api/reply-agent/*` (nếu có validate language) | `npm run check:reply-agent`, tsc, eslint |
+| `fix/c-update-check-cleanup` | task-c | C6: xoá hẳn `lib/update-check.ts`, chuyển `parseVersion`/`compareVersions` vào `check-content-and-schedule.ts` (route /api/update đã xoá) | `check-content-and-schedule.ts`, `lib/update-check.ts` | checker PASS, tsc, eslint, build |
+| `fix/d-ci-reply-agent-secrets` | task-d | D8–D9: thêm `npm run check:reply-agent` vào CI/release; mở rộng secret pattern guard với `github_pat_\|ghp_\|gho_\|ghu_\|ghs_\|github_token` | `.github/workflows/ci.yml`, `.github/workflows/release.yml` | chạy lại các step CI ở local, kiểm tra YAML hợp lệ |
+| `fix/f-release-docs` | task-f | F+E: viết docs release-readiness (threat model, privacy, support boundaries, accessibility, backup drill) + ghi chú humanizer vi heuristic | tạo mới `docs/RELEASE_READINESS.md` (KHÔNG sửa README/SETUP — task A giữ), `SECURITY.md`, comment `lib/humanizer-lint.ts` | tsc, eslint (chỉ comment đổi) |
+
 ## 4. Trạng thái sau khi merge 4 branch (main = 380ecc6) và DANH SÁCH CÒN LÀM
 
 Đã xong: I1 (scrub token), I2 (check:reply-agent PASS), I3 (eslint clean), I4+I5 (SSRF guard + test), I7 (de-brand), merge 4 branch vào main, full gate PASS.
