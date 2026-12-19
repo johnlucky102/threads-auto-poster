@@ -90,6 +90,36 @@ async function main() {
   const openReplyAudience = evaluateReplyPost({ ...discovered, post: { ...discovered.post, id: 'post-open-audience', reply_audience: 'EVERYONE' } }, target, now);
   assert.equal(openReplyAudience.skipped, false);
 
+  // Case tiếng Việt: target language 'vi' (insert trực tiếp vì validateReplyTargetInput hiện chưa cho phép 'vi').
+  const viTargetInsert = db.prepare('INSERT INTO reply_targets (target_type, label, value, config_json, enabled, weight, created_at, updated_at) VALUES (?, ?, ?, ?, 1, ?, ?, ?)')
+    .run('keyword', 'Công cụ tự động đăng bài Threads', 'công cụ tự động', JSON.stringify({ language: 'vi' }), 2, now, now);
+  const viTarget = getReplyTarget(Number(viTargetInsert.lastInsertRowid), db);
+  assert.ok(viTarget);
+  assert.equal(viTarget.config.language, 'vi');
+
+  const viDiscovered = {
+    targetId: viTarget.id,
+    targetType: 'keyword' as const,
+    targetLabel: viTarget.label,
+    query: 'công cụ tự động',
+    selectionReason: 'keyword match',
+    post: {
+      id: 'post-vi-related',
+      username: 'creator_vi',
+      text: 'Mình đang tìm công cụ tự động lên lịch và đăng bài Threads cho tài khoản kinh doanh nhỏ, có bạn nào gợi ý được không?',
+      timestamp: new Date(now - 30 * 60_000).toISOString(),
+      permalink: 'https://threads.net/@creator_vi/post-vi-related',
+    },
+  };
+  const viRelated = evaluateReplyPost(viDiscovered, viTarget, now);
+  assert.equal(viRelated.language, 'vi');
+  assert.equal(viRelated.skipped, false);
+  assert.ok(viRelated.score >= 80);
+
+  const viUnrelated = evaluateReplyPost({ ...viDiscovered, post: { ...viDiscovered.post, id: 'post-vi-unrelated', text: 'Bóng đá tối nay hứa hẹn gay cấn, đội nhà ra sân với tinh thần cao nhất.' } }, viTarget, now);
+  assert.equal(viUnrelated.language, 'vi');
+  assert.equal(viUnrelated.skipped, true);
+
   const goodReply = runReplyQualityGate({
     replyText: 'Untuk UMKM, mulai dari satu alur kerja yang paling sering berulang, ukur waktunya, lalu otomasi bagian yang stabil sebelum menambah integrasi AI.',
     targetText: discovered.post.text,

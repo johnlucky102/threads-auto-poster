@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb, initDB, logAudit } from '@/lib/db';
 import { requireAuth, requireSameOrigin } from '@/lib/auth';
-import { isSafeSourceUrl } from '@/lib/source-url';
+import { assertResolvesToPublicIp, isSafeSourceUrl } from '@/lib/source-url';
 import { getContentPillar, isValidPillarSlug } from '@/lib/content-pillars';
 
 const PAGE_SIZE_MAX = 100;
@@ -168,12 +168,29 @@ export async function DELETE(req: NextRequest) {
   return NextResponse.json({ success: true });
 }
 
+const GET_RANGE_FALLBACK_STATUSES: ReadonlySet<number> = new Set([400, 403, 405, 406, 501]);
+
+/**
+ * Pure decision cho health-check: khi HEAD trả một trong các status này (server chặn
+ * hoặc không hỗ trợ HEAD, hoặc content-negotiation fail như 406) thì thử lại bằng
+ * GET với Range header trước khi kết luận source dead. Tách riêng để test được.
+ */
+export function shouldRetryWithGetRange(status: number): boolean {
+  return GET_RANGE_FALLBACK_STATUSES.has(status);
+}
+
 export async function checkSource(url: string): Promise<{ status: 'live' | 'transient' | 'dead' | 'redirect'; httpStatus: number | null; bytes: number | null; error: string | null }> {
   try {
+    // Chống SSRF: lớp 1 sync (isSafeSourceUrl) + lớp 2 async chống DNS-rebinding
+    // (assertResolvesToPublicIp) phải chạy NGAY TRƯỚC MỖI fetch.
+    if (!isSafeSourceUrl(url)) return { status: 'dead', httpStatus: null, bytes: null, error: 'unsafe_source_url' };
+    await assertResolvesToPublicIp(url);
     let response = await fetch(url, { method: 'HEAD', redirect: 'manual', signal: AbortSignal.timeout(8_000) });
     // Nhiều server chặn/không hỗ trợ HEAD (403, 405, 406 Not Acceptable, 400, 501...)
     // → fallback GET range trước khi kết luận dead.
-    if ([400, 403, 405, 406, 501].includes(response.status)) {
+    if (shouldRetryWithGetRange(response.status)) {
+      // Re-resolve trước fetch thứ hai: DNS có thể đã đổi giữa hai lần fetch (TOCTOU).
+      await assertResolvesToPublicIp(url);
       response = await fetch(url, { method: 'GET', headers: { Range: 'bytes=0-4095' }, redirect: 'manual', signal: AbortSignal.timeout(8_000) });
       await response.body?.cancel();
     }

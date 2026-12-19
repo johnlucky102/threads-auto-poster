@@ -1,8 +1,6 @@
 'use client';
 
 import { useEffect, useState, type ChangeEvent } from 'react';
-import { ExternalLink, Globe2 } from 'lucide-react';
-import Image from 'next/image';
 import { useI18n } from '@/lib/i18n';
 import { translateUi } from '@/lib/ui-translations';
 
