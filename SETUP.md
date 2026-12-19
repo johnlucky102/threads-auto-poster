@@ -1,8 +1,12 @@
 # Threads Auto-Poster — Setup Guide
 
+> Tiếng Việt: giao diện hỗ trợ `vi` (mặc định), `en` và `id` — đổi trong **Cài đặt → Ngôn ngữ giao diện**. / Vietnamese: the UI supports `vi` (default), `en`, and `id` — switch under **Settings → UI language**.
+
 ## Local development
 
 ```bash
+git clone https://github.com/johnlucky102/threads-auto-poster.git
+cd threads-auto-poster
 cp .env.example .env.local
 npm ci
 npm run dev
@@ -38,7 +42,7 @@ hermes model
 printf 'Return exactly: HERMES_OK' | hermes chat --query-file - --oneshot --quiet --cli --provider YOUR_PROVIDER -m YOUR_MODEL
 ```
 
-Set the exact provider/model in **Pengaturan** after the probe succeeds. `THREADS` is a valid model default only when your provider has that model or alias. The stock Docker image does not include Hermes Agent; use the native Node.js deployment for content generation or build a custom image with Hermes installed.
+Set the exact provider/model in **Cài đặt** after the probe succeeds. `THREADS` is a valid model default only when your provider has that model or alias. The stock Docker image does not include Hermes Agent; use the native Node.js deployment for content generation or build a custom image with Hermes installed.
 
 See [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md) for the complete Meta Threads and Hermes setup.
 

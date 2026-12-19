@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type ChangeEvent } from 'react';
+import { useCallback, useEffect, useState, type ChangeEvent } from 'react';
 import { useI18n } from '@/lib/i18n';
 import { translateUi } from '@/lib/ui-translations';
 
@@ -39,6 +39,7 @@ interface ContentComposition {
 export default function SettingsPage() {
   const { locale } = useI18n();
   const ui = (key: string, vars?: Record<string, string | number>) => translateUi(locale, key, vars);
+  const pick = useCallback((vi: string, id: string, en: string) => (locale === 'vi' ? vi : locale === 'id' ? id : en), [locale]);
   const [settings, setSettings] = useState<SettingsData>({});
   const [loading, setLoading] = useState(true);
 
@@ -76,9 +77,9 @@ export default function SettingsPage() {
         body: JSON.stringify({ key, value }),
       });
       const data = await res.json();
-      return res.ok ? null : (data.error || (locale === 'en' ? 'Failed to save setting' : 'Gagal menyimpan setting'));
+      return res.ok ? null : (data.error || pick('Không lưu được cài đặt', 'Gagal menyimpan setting', 'Failed to save setting'));
     } catch {
-      return locale === 'en' ? 'Failed to save setting' : 'Gagal menyimpan setting';
+      return pick('Không lưu được cài đặt', 'Gagal menyimpan setting', 'Failed to save setting');
     }
   };
 
@@ -103,7 +104,7 @@ export default function SettingsPage() {
     });
     if (!res.ok) {
       const data = await res.json();
-      setError(data.error || (locale === 'en' ? 'Failed to save pillar' : 'Gagal menyimpan pillar'));
+      setError(data.error || pick('Không lưu được pillar', 'Gagal menyimpan pillar', 'Failed to save pillar'));
       fetchPillars();
     } else fetchPillars();
   };
@@ -116,7 +117,7 @@ export default function SettingsPage() {
     });
     const data = await res.json();
     if (!res.ok) {
-      setError(data.error || (locale === 'en' ? 'Failed to add pillar' : 'Gagal menambah pillar'));
+      setError(data.error || pick('Không thêm được pillar', 'Gagal menambah pillar', 'Failed to add pillar'));
       return;
     }
     setNewPillar({ slug: '', name: '' });
@@ -133,7 +134,7 @@ export default function SettingsPage() {
     });
     if (!res.ok) {
       const data = await res.json();
-      setError(data.error || (locale === 'en' ? 'Failed to save composition' : 'Gagal menyimpan composition'));
+      setError(data.error || pick('Không lưu được composition', 'Gagal menyimpan composition', 'Failed to save composition'));
       fetchCompositions();
     }
   };
@@ -146,7 +147,7 @@ export default function SettingsPage() {
     });
     const data = await res.json();
     if (!res.ok) {
-      setError(data.error || (locale === 'en' ? 'Failed to add composition' : 'Gagal menambah composition'));
+      setError(data.error || pick('Không thêm được composition', 'Gagal menambah composition', 'Failed to add composition'));
       return;
     }
     setNewComposition({ slug: '', name: '' });
@@ -199,7 +200,7 @@ export default function SettingsPage() {
       return;
     }
     await fetchSettings();
-    setConfigStatus(`${ui('Import succeeded')}: ${data.settings} settings, ${data.sources} ${locale === 'en' ? 'sources' : 'source'}`);
+    setConfigStatus(`${ui('Import succeeded')}: ${data.settings} ${pick('cài đặt', 'settings', 'settings')}, ${data.sources} ${pick('nguồn', 'source', 'sources')}`);
   };
 
   const activeDays = settings.active_days ? JSON.parse(settings.active_days) : [1, 2, 3, 4, 5, 6, 0];
@@ -218,9 +219,9 @@ export default function SettingsPage() {
       setPillars(pillarsData.pillars || []);
       setCompositions(compositionsData.compositions || []);
       setLoading(false);
-    }).catch(() => { if (active) { setError(locale === 'en' ? 'Failed to load settings' : 'Gagal memuat settings'); setLoading(false); } });
+    }).catch(() => { if (active) { setError(pick('Không tải được cài đặt', 'Gagal memuat settings', 'Failed to load settings')); setLoading(false); } });
     return () => { active = false; };
-  }, [locale]);
+  }, [locale, pick]);
 
   if (loading) return <div className="p-6">{ui('Loading...')}</div>;
 
@@ -261,7 +262,7 @@ export default function SettingsPage() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">{locale === 'en' ? 'Minimum post gap (minutes)' : 'Jarak minimum post (menit)'}</label>
+            <label className="block text-sm font-medium mb-1">{pick('Khoảng cách tối thiểu giữa các bài (phút)', 'Jarak minimum post (menit)', 'Minimum post gap (minutes)')}</label>
             <input
               type="number" min="5" max="120"
               value={settings.minimum_post_gap_minutes || '20'}
@@ -279,7 +280,7 @@ export default function SettingsPage() {
             />
           </div>
         </div>
-        <p className="mt-3 text-sm text-gray-600">{locale === 'en' ? `Maximum ${capacity} root posts/day at least ${minimumGap} minutes apart.` : `Maksimum ${capacity} root post/hari dengan jarak minimal ${minimumGap} menit.`}</p>
+        <p className="mt-3 text-sm text-gray-600">{pick(`Tối đa ${capacity} bài gốc/ngày, cách nhau ít nhất ${minimumGap} phút.`, `Maksimum ${capacity} root post/hari dengan jarak minimal ${minimumGap} menit.`, `Maximum ${capacity} root posts/day at least ${minimumGap} minutes apart.`)}</p>
 
         <div className="mt-4">
           <label className="block text-sm font-medium mb-2">{ui('Active days')}</label>
@@ -314,15 +315,15 @@ export default function SettingsPage() {
         <p className="mb-3 text-sm text-gray-600">{ui('Atur pillar aktif, bobot distribusi, urutan, kebijakan source, dan izin promo tanpa mengubah kode.')}</p>
         <div className="grid grid-cols-1 md:grid-cols-[1fr_1fr_auto] gap-2 mb-4">
           <input
-            aria-label={locale === 'en' ? 'New pillar slug' : 'Slug pillar baru'}
-            placeholder={locale === 'en' ? 'new-slug' : 'slug-baru'}
+            aria-label={pick('Slug pillar mới', 'Slug pillar baru', 'New pillar slug')}
+            placeholder={pick('slug-moi', 'slug-baru', 'new-slug')}
             value={newPillar.slug}
             onChange={(e) => setNewPillar({ ...newPillar, slug: e.target.value })}
             className="px-3 py-2 border rounded"
           />
           <input
-            aria-label={locale === 'en' ? 'New pillar name' : 'Nama pillar baru'}
-            placeholder={locale === 'en' ? 'New pillar name' : 'Nama pillar baru'}
+            aria-label={pick('Tên pillar mới', 'Nama pillar baru', 'New pillar name')}
+            placeholder={pick('Tên pillar mới', 'Nama pillar baru', 'New pillar name')}
             value={newPillar.name}
             onChange={(e) => setNewPillar({ ...newPillar, name: e.target.value })}
             className="px-3 py-2 border rounded"
@@ -343,6 +344,7 @@ export default function SettingsPage() {
                 <select value={pillar.locale} onChange={(e) => updatePillar(pillar, { locale: e.target.value as ContentPillar['locale'] })} className="w-full border rounded px-2 py-1">
                   <option value="id">ID</option>
                   <option value="en">EN</option>
+                  <option value="vi">VI</option>
                 </select>
               </label>
               <label className="text-xs">{ui('Source')}
@@ -356,17 +358,17 @@ export default function SettingsPage() {
                 <label><input type="checkbox" checked={pillar.promo_eligible} onChange={(e) => updatePillar(pillar, { promo_eligible: e.target.checked })} /> {ui('Promo')}</label>
               </div>
               <div className="flex gap-1 justify-end">
-                <button type="button" aria-label={`Naikkan ${pillar.name}`} disabled={index === 0} onClick={() => movePillar(index, -1)} className="px-2 py-1 border rounded disabled:opacity-40">↑</button>
-                <button type="button" aria-label={`Turunkan ${pillar.name}`} disabled={index === pillars.length - 1} onClick={() => movePillar(index, 1)} className="px-2 py-1 border rounded disabled:opacity-40">↓</button>
+                <button type="button" aria-label={pick(`Đưa lên ${pillar.name}`, `Naikkan ${pillar.name}`, `Move up ${pillar.name}`)} disabled={index === 0} onClick={() => movePillar(index, -1)} className="px-2 py-1 border rounded disabled:opacity-40">↑</button>
+                <button type="button" aria-label={pick(`Đưa xuống ${pillar.name}`, `Turunkan ${pillar.name}`, `Move down ${pillar.name}`)} disabled={index === pillars.length - 1} onClick={() => movePillar(index, 1)} className="px-2 py-1 border rounded disabled:opacity-40">↓</button>
               </div>
             </div>
           ))}
         </div>
 
-        <p className="mt-3 text-xs text-gray-500">{locale === 'en' ? 'Active pillar weights are automatically normalized to 100% after every add or edit.' : 'Bobot pillar aktif otomatis dinormalisasi menjadi total 100% setelah tambah atau edit.'}</p>
+        <p className="mt-3 text-xs text-gray-500">{pick('Trọng số của pillar đang bật tự động được chuẩn hóa về tổng 100% sau mỗi lần thêm hoặc sửa.', 'Bobot pillar aktif otomatis dinormalisasi menjadi total 100% setelah tambah atau edit.', 'Active pillar weights are automatically normalized to 100% after every add or edit.')}</p>
 
         <div className="mt-5">
-          <label className="block text-sm font-medium mb-1">{locale === 'en' ? 'Promo ratio (max 20%)' : 'Rasio promo (maks. 20%)'}</label>
+          <label className="block text-sm font-medium mb-1">{pick('Tỷ lệ quảng cáo (tối đa 20%)', 'Rasio promo (maks. 20%)', 'Promo ratio (max 20%)')}</label>
           <input
             type="range" min="0" max="20"
             value={parseFloat(settings.promo_ratio || '0.2') * 100}
@@ -381,8 +383,8 @@ export default function SettingsPage() {
         <h2 className="font-semibold text-lg mb-4">{ui('Content Compositions')}</h2>
         <p className="mb-3 text-sm text-gray-600">{ui('Setiap composition mengatur hook, struktur, CTA, panjang, mode standalone/thread, hashtag, dan source-link.')}</p>
         <div className="grid grid-cols-1 md:grid-cols-[1fr_1fr_auto] gap-2 mb-4">
-          <input aria-label={locale === 'en' ? 'New composition slug' : 'Slug composition baru'} placeholder={locale === 'en' ? 'new-composition' : 'composition-baru'} value={newComposition.slug} onChange={(e) => setNewComposition({ ...newComposition, slug: e.target.value })} className="px-3 py-2 border rounded" />
-          <input aria-label={locale === 'en' ? 'New composition name' : 'Nama composition baru'} placeholder={locale === 'en' ? 'New composition name' : 'Nama composition baru'} value={newComposition.name} onChange={(e) => setNewComposition({ ...newComposition, name: e.target.value })} className="px-3 py-2 border rounded" />
+          <input aria-label={pick('Slug composition mới', 'Slug composition baru', 'New composition slug')} placeholder={pick('composition-moi', 'composition-baru', 'new-composition')} value={newComposition.slug} onChange={(e) => setNewComposition({ ...newComposition, slug: e.target.value })} className="px-3 py-2 border rounded" />
+          <input aria-label={pick('Tên composition mới', 'Nama composition baru', 'New composition name')} placeholder={pick('Tên composition mới', 'Nama composition baru', 'New composition name')} value={newComposition.name} onChange={(e) => setNewComposition({ ...newComposition, name: e.target.value })} className="px-3 py-2 border rounded" />
           <button type="button" onClick={addComposition} className="px-3 py-2 rounded bg-blue-600 text-white hover:bg-blue-700">{ui('Add')}</button>
         </div>
         <div className="space-y-3">
@@ -391,7 +393,7 @@ export default function SettingsPage() {
               <summary className="cursor-pointer font-medium">{composition.name} <span className="text-xs text-gray-500">({composition.slug})</span></summary>
               <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mt-3">
                 <label className="text-xs">{ui('Name')}<input value={composition.name} onChange={(e) => updateComposition(composition, { name: e.target.value })} className="w-full border rounded px-2 py-1" /></label>
-                <label className="text-xs">{ui('Language')}<select value={composition.locale} onChange={(e) => updateComposition(composition, { locale: e.target.value as ContentComposition['locale'] })} className="w-full border rounded px-2 py-1"><option value="id">ID</option><option value="en">EN</option></select></label>
+                <label className="text-xs">{ui('Language')}<select value={composition.locale} onChange={(e) => updateComposition(composition, { locale: e.target.value as ContentComposition['locale'] })} className="w-full border rounded px-2 py-1"><option value="id">ID</option><option value="en">EN</option><option value="vi">VI</option></select></label>
                 <label className="text-xs">{ui('Type')}<select value={composition.post_type} onChange={(e) => updateComposition(composition, { post_type: e.target.value as ContentComposition['post_type'] })} className="w-full border rounded px-2 py-1"><option value="any">Any</option><option value="education">Education</option><option value="promotion">Promotion</option></select></label>
                 <label className="text-xs">{ui('Length')}<input type="number" min="1" max="500" value={composition.max_length} onChange={(e) => updateComposition(composition, { max_length: Number(e.target.value) })} className="w-full border rounded px-2 py-1" /></label>
                 <label className="text-xs">{ui('Mode')}<select value={composition.mode} onChange={(e) => updateComposition(composition, { mode: e.target.value as ContentComposition['mode'] })} className="w-full border rounded px-2 py-1"><option value="standalone">Standalone</option><option value="thread">Thread</option></select></label>
@@ -431,8 +433,8 @@ export default function SettingsPage() {
 
         <div className="space-y-3">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <label className="text-sm">{ui('UI language')}<select value={settings.ui_locale || 'id'} onChange={(e) => handleUpdate('ui_locale', e.target.value)} className="mt-1 w-full border rounded px-2 py-1"><option value="vi">{locale === 'en' ? 'Vietnamese' : 'Tiếng Việt'}</option><option value="id">{ui('Bahasa Indonesia')}</option><option value="en">{ui('English')}</option></select></label>
-            <label className="text-sm">{ui('Content language')}<select value={settings.content_locale || 'id'} onChange={(e) => handleUpdate('content_locale', e.target.value)} className="mt-1 w-full border rounded px-2 py-1"><option value="vi">{locale === 'en' ? 'Vietnamese' : 'Tiếng Việt'}</option><option value="id">{ui('Bahasa Indonesia')}</option><option value="en">{ui('English')}</option></select></label>
+            <label className="text-sm">{ui('UI language')}<select value={settings.ui_locale || 'id'} onChange={(e) => handleUpdate('ui_locale', e.target.value)} className="mt-1 w-full border rounded px-2 py-1"><option value="vi">{pick('Tiếng Việt', 'Bahasa Vietnam', 'Vietnamese')}</option><option value="id">{ui('Bahasa Indonesia')}</option><option value="en">{ui('English')}</option></select></label>
+            <label className="text-sm">{ui('Content language')}<select value={settings.content_locale || 'id'} onChange={(e) => handleUpdate('content_locale', e.target.value)} className="mt-1 w-full border rounded px-2 py-1"><option value="vi">{pick('Tiếng Việt', 'Bahasa Vietnam', 'Vietnamese')}</option><option value="id">{ui('Bahasa Indonesia')}</option><option value="en">{ui('English')}</option></select></label>
 
           </div>
           <div className="flex items-center justify-between">
@@ -461,7 +463,7 @@ export default function SettingsPage() {
                   : 'bg-green-100 text-green-700'
               }`}
             >
-              {settings.kill_switch === 'true' ? `${ui('Kill Switch ON')} — ${locale === 'en' ? 'Disable' : 'Matikan'}` : `${ui('Kill Switch OFF')} — ${locale === 'en' ? 'Enable' : 'Nyalakan'}`}
+              {settings.kill_switch === 'true' ? `${ui('Kill Switch ON')} — ${pick('Tắt', 'Matikan', 'Disable')}` : `${ui('Kill Switch OFF')} — ${pick('Bật', 'Nyalakan', 'Enable')}`}
             </button>
           </div>
 

@@ -2,7 +2,16 @@
 
 This guide takes a new administrator from an empty server to a working, approval-first Threads workflow.
 
+> Tiếng Việt: hướng dẫn này dùng nhãn giao diện tiếng Việt (`vi`, mặc định); bạn có thể đổi sang `en`/`id` trong **Cài đặt → Ngôn ngữ giao diện**.
+
 ## 1. Choose a supported runtime
+
+Clone the fork first:
+
+```bash
+git clone https://github.com/johnlucky102/threads-auto-poster.git
+cd threads-auto-poster
+```
 
 Content generation runs the `hermes` CLI as the same OS user that runs this app. Use the **native Node.js deployment** for the complete workflow today:
 
@@ -50,8 +59,8 @@ Before enabling automation:
 
 1. Leave **Posting mode** as **Draft (approval required)**.
 2. Keep the **Kill Switch** on while completing setup.
-3. Add approved sources in **Sumber**.
-4. Review or adjust pillars and compositions in **Pengaturan**.
+3. Add approved sources in **Nguồn**.
+4. Review or adjust pillars and compositions in **Cài đặt**.
 
 ## 4. Configure Hermes Agent
 
@@ -72,7 +81,7 @@ printf 'Return exactly: HERMES_OK' | hermes chat --query-file - --oneshot --quie
 
 The command must print `HERMES_OK`.
 
-Then in **Pengaturan** set:
+Then in **Cài đặt** set:
 
 | Dashboard setting | Value |
 | --- | --- |
@@ -115,7 +124,7 @@ Official references:
 
 ## 6. Connect the Threads account
 
-1. Go to **Kredensial**.
+1. Go to **Thông tin đăng nhập**.
 2. Select **Connect Threads**.
 3. Complete Meta authorization in the browser.
 4. Return to the dashboard and verify the connected username and expiration status.
@@ -126,7 +135,7 @@ The application stores the received access token encrypted in SQLite. It exchang
 
 1. Turn **Content Agent** on only after Hermes verification passes.
 2. Add at least one approved HTTPS source and one active pillar.
-3. Generate a draft from **Konten** or wait for a scheduled slot.
+3. Generate a draft from **Nội dung** or wait for a scheduled slot.
 4. Read the source link, content, quality status, and CTA.
 5. In approval mode, publish only the reviewed draft.
 6. Use auto-post only after the account, provider, schedule, and quality output are proven stable.
@@ -149,9 +158,7 @@ For restore instructions, see [README.md](../README.md#backup-and-restore). Neve
 
 ## 9. Updates
 
-The dashboard checks the public GitHub Releases feed and shows a warning when a newer release is available. The button opens the release page; it does not overwrite a running installation.
-
-Update manually from the application directory:
+The dashboard shows the installed version and never self-updates from a browser request. Updates are always manual and reviewable from the application directory:
 
 ```bash
 git fetch origin --tags
@@ -168,7 +175,7 @@ Restart the process using the same process manager that started it. Keep `.env.l
 - [ ] `npm run build` passes.
 - [ ] Hermes probe prints the expected response under the app OS user.
 - [ ] The public HTTPS callback is registered in Meta and matches `THREADS_OAUTH_REDIRECT_URI` exactly.
-- [ ] Threads connection appears in **Kredensial**.
+- [ ] Threads connection appears in **Thông tin đăng nhập**.
 - [ ] Sources are approved and content stays in approval mode.
 - [ ] A SQLite backup has passed `PRAGMA integrity_check`.
 - [ ] Secrets and runtime database files are excluded from Git.

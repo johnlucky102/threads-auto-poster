@@ -13,6 +13,14 @@
 </p>
 
 <p align="center">
+  <strong>Tiếng Việt:</strong> fork này mặc định giao diện tiếng Việt (<code>vi</code>), kèm Anh (<code>en</code>) và Indonesia (<code>id</code>). Clone từ fork của bạn:
+</p>
+
+```bash
+git clone https://github.com/johnlucky102/threads-auto-poster.git
+```
+
+<p align="center">
   <a href="#quick-start">Quick start</a> ·
   <a href="#features">Features</a> ·
   <a href="#supported-cli-tools">Supported CLI tools</a> ·
@@ -44,7 +52,7 @@ Use it as a **Threads content planner**, **source-backed social media scheduler*
 - **Human approval first** — drafts are reviewed before publishing by default.
 - **AI is optional** — the dashboard, scheduling, sources, backups, and Threads connection can run without the content agent.
 - **Operationally boring** — SQLite WAL, backups, config transfer, integrity checks, and scoped Docker commands are included.
-- **Manual updates** — the dashboard can notify users when a newer GitHub Release is available without overwriting the running installation.
+- **Manual updates** — the dashboard shows the installed version and never self-updates; every upgrade is operator-run and reviewable.
 
 ## Product preview
 
@@ -135,7 +143,7 @@ Install and configure Hermes Agent as the same operating-system user that runs T
 printf 'Return exactly: HERMES_OK' | hermes chat --query-file - --oneshot --quiet --cli --provider YOUR_PROVIDER -m YOUR_MODEL
 ```
 
-The command must print `HERMES_OK`. Then configure the matching provider and model in **Pengaturan / Settings** and enable the Content Agent.
+The command must print `HERMES_OK`. Then configure the matching provider and model in **Cài đặt / Settings** and enable the Content Agent.
 
 `THREADS` is an example model name used by some operator configurations. It is valid only when the selected Hermes provider defines that model or alias.
 
@@ -170,7 +178,7 @@ Open the URL printed by Next.js, then follow the safe first-run sequence:
 1. Sign in with the admin password.
 2. Leave **Posting Mode** on **Draft / approval required**.
 3. Keep the **Kill Switch** enabled.
-4. Add approved sources in **Sources / Sumber**.
+4. Add approved sources in **Nguồn / Sources**.
 5. Configure content pillars and compositions.
 6. Verify Hermes Agent before enabling the Content Agent.
 7. Connect Threads only after the public HTTPS callback is ready.
@@ -233,7 +241,7 @@ To publish to Threads, create a Threads app in Meta for Developers, configure th
 https://your-domain.example/api/auth/threads/callback
 ```
 
-Use **Credentials / Kredensial → Connect Threads** to complete OAuth. The returned token is encrypted before it is stored in SQLite. The normal connect flow requests the base publishing scopes.
+Use **Thông tin đăng nhập / Credentials → Connect Threads** to complete OAuth. The returned token is encrypted before it is stored in SQLite. The normal connect flow requests the base publishing scopes.
 
 For Reply Agent discovery, use **Reconnect** from Credentials or the explicit URL below so OAuth requests the optional discovery scopes:
 
@@ -278,9 +286,7 @@ Keep `.env.local`, `data/`, and backups outside Git. The restore path requires e
 
 ## Updating from GitHub
 
-The dashboard displays the installed version. Updates are always manual and reviewable by the operator.
-
-Updates are manual and reviewable:
+The dashboard displays the installed version in the sidebar. Updates are always manual and reviewable by the operator:
 
 ```bash
 # Back up SQLite first, and keep .env.local/data/backups outside Git
