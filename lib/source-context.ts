@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import { getDb, getSetting } from './db';
+import { assertResolvesToPublicIp, isSafeSourceUrl } from './source-url';
 
 export interface ApprovedSource {
   id: number;
@@ -80,6 +81,10 @@ export async function fetchCurrentSourceContext(sources: ApprovedSource[], requi
       db.prepare('UPDATE sources SET last_checked = ? WHERE id = ?').run(now, source.id);
       try {
         const fetchUrl = sourceFetchUrl(source.url);
+        // Chống SSRF: lớp 1 sync (isSafeSourceUrl) + lớp 2 async chống DNS-rebinding
+        // (assertResolvesToPublicIp) phải chạy NGAY TRƯỚC MỖI fetch.
+        if (!isSafeSourceUrl(fetchUrl)) throw new Error(`URL source tidak aman: ${fetchUrl}`);
+        await assertResolvesToPublicIp(fetchUrl);
         const headers: Record<string, string> = { 'User-Agent': 'ThreadsAutoPoster/1.0 (+local content preparation)', 'Accept': 'application/vnd.github+json, text/html;q=0.9, */*;q=0.8' };
         // Gắn GitHub token (nếu có) để tránh giới hạn 60 req/h của API không xác thực.
         if (process.env.GITHUB_TOKEN && fetchUrl.startsWith('https://api.github.com/')) {

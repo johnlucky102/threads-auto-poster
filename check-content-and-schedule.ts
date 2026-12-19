@@ -6,6 +6,8 @@ import { getContentStrategy } from './lib/content-strategy';
 import { getContentPillars, normalizeContentPillarWeights, seedDefaultContentPillars } from './lib/content-pillars';
 import { getContentCompositions, getContentComposition, seedDefaultContentCompositions } from './lib/content-compositions';
 import { pruneExpiredSourceSnapshots, readLimitedResponseText, saveSourceSnapshot, selectSourceFetchBatches, selectSourcesForContext, sourceResponseHealth } from './lib/source-context';
+import { assertResolvesToPublicIp, isPublicIp, isSafeSourceUrl, SourceUrlBlockedError } from './lib/source-url';
+import { shouldRetryWithGetRange } from './app/api/sources/route';
 import { availablePreparationWorkers, classifyPreparationError, contentPreparationRetryDelayMs, getDailySlotCapacity, getNextMissedScheduledSlot, getNextPreparationSlot, isBlockedSourceError, MIN_SCHEDULE_GAP_MINUTES, planDailyPillars, planDailySlotTimes, recoverStalePreparations, shouldRetryPreparationUntilSlot } from './lib/scheduler';
 import { claimPostForPublishing } from './lib/publish-claim';
 import { isPublishingDisabled } from './lib/publish';
@@ -498,3 +500,71 @@ const allowedUrlPost = runQualityGate({
 });
 assert.ok(!allowedUrlPost.reasons.some(reason => reason.includes('không thuộc nguồn')), 'allowed URL must pass: ' + allowedUrlPost.reasons.join('; '));
 console.log('PASS VI hook signal + source URL allowlist');
+
+// --- I4: SSRF layer 1 (sync) + isPublicIp; I5: GET-range fallback decision ---
+assert.equal(isSafeSourceUrl('https://example.com/page'), true, 'public https URL must pass the sync layer');
+assert.equal(isSafeSourceUrl('http://example.com/'), false, 'non-https must be rejected by the sync layer');
+assert.equal(isSafeSourceUrl('https://127.0.0.1/'), false, 'IPv4 literal must be rejected by the sync layer');
+assert.equal(isSafeSourceUrl('https://[::1]/'), false, 'IPv6 literal must be rejected by the sync layer');
+assert.equal(isSafeSourceUrl('https://localhost/admin'), false, 'localhost must be rejected by the sync layer');
+assert.equal(isSafeSourceUrl('https://host.local/'), false, '.local must be rejected by the sync layer');
+
+const nonPublicIps = [
+  // IPv4: this-network / private / CGNAT / loopback / link-local / reserved / benchmark / multicast
+  '0.0.0.0', '0.255.255.255',
+  '10.0.0.1', '10.255.255.255',
+  '100.64.0.1', '100.127.255.255',
+  '127.0.0.1', '127.255.0.1',
+  '169.254.0.1', '169.254.169.254',
+  '172.16.0.1', '172.31.255.255',
+  '192.0.0.8', '192.0.2.1', '192.88.99.1', '192.168.0.1', '192.168.255.255',
+  '198.18.0.1', '198.19.255.255', '198.51.100.1', '203.0.113.1',
+  '224.0.0.1', '239.255.255.255', '240.0.0.1', '255.255.255.255',
+  // IPv6: unspecified / loopback / IPv4-mapped / IPv4-compatible / NAT64 / ULA / link-local / site-local / multicast / doc
+  '::', '::1',
+  '::ffff:127.0.0.1', '::ffff:10.0.0.1', '::ffff:8.8.8.8',
+  '::127.0.0.1',
+  '64:ff9b::8.8.8.8',
+  'fc00::1', 'fdff:ffff::1',
+  'fe80::1', 'febf::1', 'fec0::1',
+  'ff02::1', 'ff0e::1',
+  '2001:db8::1',
+];
+for (const ip of nonPublicIps) {
+  assert.equal(isPublicIp(ip), false, `${ip} must not be treated as public`);
+}
+const publicIps = [
+  '1.1.1.1', '8.8.8.8', '9.9.9.9',
+  '11.0.0.1', '100.63.255.255', '100.128.0.1',
+  '169.253.0.1', '172.15.255.255', '172.32.0.1',
+  '192.167.0.1', '192.169.0.1', '198.17.0.1', '198.20.0.1', '203.0.112.1', '223.255.255.255',
+  '2001:4860:4860::8888', '2606:4700:4700::1111',
+];
+for (const ip of publicIps) {
+  assert.equal(isPublicIp(ip), true, `${ip} must be treated as public`);
+}
+for (const garbage of ['', 'not-an-ip', '256.1.1.1', '1.2.3', '::gg::1']) {
+  assert.equal(isPublicIp(garbage), false, `${JSON.stringify(garbage)} must not be treated as public`);
+}
+
+// --- I5: quyết định fallback GET-range phải là hàm pure, đúng danh sách status ---
+for (const status of [400, 403, 405, 406, 501]) {
+  assert.equal(shouldRetryWithGetRange(status), true, `HEAD ${status} must fall back to GET range`);
+}
+for (const status of [200, 404, 500]) {
+  assert.equal(shouldRetryWithGetRange(status), false, `HEAD ${status} must not trigger GET-range fallback`);
+}
+
+// --- I4 async: DNS-rebinding guard phải reject host resolve về IP private ---
+void (async () => {
+  // localhost resolve về 127.0.0.1 / ::1 qua dns.lookup -> phải bị chặn.
+  await assert.rejects(assertResolvesToPublicIp('https://localhost'), SourceUrlBlockedError, 'https://localhost must be rejected');
+  await assert.rejects(assertResolvesToPublicIp('https://127.0.0.1/'), SourceUrlBlockedError, 'private IPv4 literal must be rejected');
+  await assert.rejects(assertResolvesToPublicIp('https://[::1]/'), SourceUrlBlockedError, 'loopback IPv6 literal must be rejected');
+  await assert.rejects(assertResolvesToPublicIp('http://example.com/'), SourceUrlBlockedError, 'non-https URL must be rejected');
+  await assert.rejects(assertResolvesToPublicIp('bukan-url'), SourceUrlBlockedError, 'invalid URL must be rejected');
+  console.log('PASS SSRF DNS-rebinding guard (isPublicIp + assertResolvesToPublicIp) + GET-range fallback decision');
+})().catch(error => {
+  console.error(error);
+  process.exit(1);
+});
