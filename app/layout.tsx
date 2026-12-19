@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Threads Auto-Poster",
-  description: "Auto-post to Threads via Hermes agent",
+  title: "Threads Control",
+  description: "Tự động lên lịch, soạn nội dung bằng AI và đăng bài Threads",
 };
 
 interface LayoutProps {
@@ -12,7 +12,7 @@ interface LayoutProps {
 
 export default function RootLayout({ children }: LayoutProps) {
   return (
-    <html lang="en">
+    <html lang="vi">
       <body>{children}</body>
     </html>
   );

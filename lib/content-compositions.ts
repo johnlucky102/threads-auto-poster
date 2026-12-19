@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { getDb } from './db';
 
-export type CompositionLocale = 'id' | 'en';
+export type CompositionLocale = 'id' | 'en' | 'vi';
 export type CompositionPostType = 'any' | 'education' | 'promotion';
 export type CompositionMode = 'standalone' | 'thread';
 

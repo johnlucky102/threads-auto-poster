@@ -15,7 +15,7 @@ interface ContentPillar {
   name: string;
   enabled: boolean;
   weight: number;
-  locale: 'id' | 'en';
+  locale: 'id' | 'en' | 'vi';
   source_policy: 'any' | 'github_repository';
   promo_eligible: boolean;
   position: number;
@@ -25,7 +25,7 @@ interface ContentComposition {
   slug: string;
   name: string;
   enabled: boolean;
-  locale: 'id' | 'en';
+  locale: 'id' | 'en' | 'vi';
   post_type: 'any' | 'education' | 'promotion';
   hook_rule: string;
   structure_rule: string;
@@ -230,42 +230,6 @@ export default function SettingsPage() {
     <div className="p-6">
       <h1 className="text-2xl font-bold mb-6">{ui('Settings')}</h1>
 
-      <section className="bg-white rounded-lg border p-6 mb-6" aria-labelledby="official-links-heading">
-        <h2 id="official-links-heading" className="font-semibold text-lg mb-4">{locale === 'en' ? 'Official links' : 'Link resmi'}</h2>
-        <div className="flex flex-wrap gap-3">
-          <a
-            href="https://github.com/yanstd888"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-4 py-2 bg-white text-gray-900 hover:bg-yellow-100"
-          >
-            <Image src="/brand/github.svg" alt="GitHub" width={20} height={20} />
-            <span>GitHub · YANSTD888</span>
-            <ExternalLink className="h-4 w-4" aria-hidden="true" />
-          </a>
-          <a
-            href="https://lynk.id/tokoyans"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-4 py-2 bg-white text-gray-900 hover:bg-yellow-100"
-          >
-            <Globe2 className="h-5 w-5" aria-hidden="true" />
-            <span>Website · TOKOYANS</span>
-            <ExternalLink className="h-4 w-4" aria-hidden="true" />
-          </a>
-          <a
-            href="https://yanstd.web.id"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-4 py-2 bg-white text-gray-900 hover:bg-yellow-100"
-          >
-            <Globe2 className="h-5 w-5" aria-hidden="true" />
-            <span>Website · YANSTD888</span>
-            <ExternalLink className="h-4 w-4" aria-hidden="true" />
-          </a>
-        </div>
-      </section>
-
       {error && <p role="alert" className="mb-4 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
       <div className="bg-white rounded-lg border p-6 mb-6">
@@ -469,8 +433,8 @@ export default function SettingsPage() {
 
         <div className="space-y-3">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <label className="text-sm">{ui('UI language')}<select value={settings.ui_locale || 'id'} onChange={(e) => handleUpdate('ui_locale', e.target.value)} className="mt-1 w-full border rounded px-2 py-1"><option value="id">{ui('Bahasa Indonesia')}</option><option value="en">{ui('English')}</option></select></label>
-            <label className="text-sm">{ui('Content language')}<select value={settings.content_locale || 'id'} onChange={(e) => handleUpdate('content_locale', e.target.value)} className="mt-1 w-full border rounded px-2 py-1"><option value="id">{ui('Bahasa Indonesia')}</option><option value="en">{ui('English')}</option></select></label>
+            <label className="text-sm">{ui('UI language')}<select value={settings.ui_locale || 'id'} onChange={(e) => handleUpdate('ui_locale', e.target.value)} className="mt-1 w-full border rounded px-2 py-1"><option value="vi">{locale === 'en' ? 'Vietnamese' : 'Tiếng Việt'}</option><option value="id">{ui('Bahasa Indonesia')}</option><option value="en">{ui('English')}</option></select></label>
+            <label className="text-sm">{ui('Content language')}<select value={settings.content_locale || 'id'} onChange={(e) => handleUpdate('content_locale', e.target.value)} className="mt-1 w-full border rounded px-2 py-1"><option value="vi">{locale === 'en' ? 'Vietnamese' : 'Tiếng Việt'}</option><option value="id">{ui('Bahasa Indonesia')}</option><option value="en">{ui('English')}</option></select></label>
 
           </div>
           <div className="flex items-center justify-between">

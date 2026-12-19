@@ -79,8 +79,14 @@ export async function fetchCurrentSourceContext(sources: ApprovedSource[], requi
       const now = Date.now();
       db.prepare('UPDATE sources SET last_checked = ? WHERE id = ?').run(now, source.id);
       try {
-        const response = await fetch(sourceFetchUrl(source.url), {
-          headers: { 'User-Agent': 'ThreadsAutoPoster/1.0 (+local content preparation)', 'Accept': 'application/vnd.github+json, text/html;q=0.9, */*;q=0.8' },
+        const fetchUrl = sourceFetchUrl(source.url);
+        const headers: Record<string, string> = { 'User-Agent': 'ThreadsAutoPoster/1.0 (+local content preparation)', 'Accept': 'application/vnd.github+json, text/html;q=0.9, */*;q=0.8' };
+        // Gắn GitHub token (nếu có) để tránh giới hạn 60 req/h của API không xác thực.
+        if (process.env.GITHUB_TOKEN && fetchUrl.startsWith('https://api.github.com/')) {
+          headers['Authorization'] = `Bearer ${process.env.GITHUB_TOKEN}`;
+        }
+        const response = await fetch(fetchUrl, {
+          headers,
           redirect: 'error',
           signal: AbortSignal.timeout(15_000),
         });

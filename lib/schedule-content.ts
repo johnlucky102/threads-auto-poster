@@ -5,7 +5,7 @@ import { getContentPillar } from './content-pillars';
 import { getContentComposition } from './content-compositions';
 import { contentHistoryRepository, releasePrimarySourceReservation, reservePrimarySource } from './content-history';
 import { invokeHermesAgent } from './hermes';
-import { ensureNaturalQuestionCta, formatPostText, normalizePillarHashtags, runQualityGate, splitOverlongThreadParts } from './quality-gate';
+import { ensureNaturalQuestionCta, formatPostText, listUrlsInText, normalizePillarHashtags, runQualityGate, splitOverlongThreadParts } from './quality-gate';
 import { fetchCurrentSourceContext, getApprovedSources, type ApprovedSource } from './source-context';
 import { THREADS_LIMITS } from './threads-api';
 import { OFFICIAL_STORE_URL } from './brand-links';
@@ -53,7 +53,9 @@ async function createStoredPost(slot: ContentSlot, reservationId: number, passed
     const requiredResourceUrl = requiresResource ? primarySourceUrl : undefined;
 
     const retryAttempt = Math.max(0, Number(slot.retry_count) || 0);
-    const contentLocale: 'id' | 'en' = getSetting('content_locale') === 'en' || pillarConfig?.locale === 'en' ? 'en' : 'id';
+    const contentLocaleSetting = getSetting('content_locale');
+    const pillarLocale = pillarConfig?.locale;
+    const contentLocale: 'id' | 'en' | 'vi' = contentLocaleSetting === 'en' || pillarLocale === 'en' ? 'en' : contentLocaleSetting === 'vi' || pillarLocale === 'vi' ? 'vi' : 'id';
     const strategy = getContentStrategy(slot.pillar, String(slot.slot_time), retryAttempt, contentLocale);
     const composition = getContentComposition(slot.pillar, slot.post_type, String(slot.slot_time), contentLocale);
     const recentTopics = contentHistoryRepository.getRecentTopicsSync(14).slice(0, 12);
@@ -148,6 +150,13 @@ async function createStoredPost(slot: ContentSlot, reservationId: number, passed
     keywords: generated.keywords,
     requiredKeywords: strategy.keywords,
     sourceUrls: sourceContext.urls,
+    allowedSourceUrls: [...new Set([
+      ...sourceContext.urls,
+      ...sourceContext.resourceUrls,
+      ...listUrlsInText(sourceContext.text),
+      ...(requiredResourceUrl ? [requiredResourceUrl] : []),
+      ...(promoWebsiteUrl ? [promoWebsiteUrl] : []),
+    ])],
     requiredResourceUrl,
     postType: generated.postType,
     language: contentLocale,

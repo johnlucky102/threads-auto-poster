@@ -1,12 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { LayoutDashboard, Calendar, FileText, Settings, Shield, BarChart3, LogOut, ExternalLink, MessageCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { I18nProvider, useI18n, type AppLocale } from '@/lib/i18n';
-import { OFFICIAL_GITHUB_URL, OFFICIAL_STORE_URL, OFFICIAL_WEBSITE_URL } from '@/lib/brand-links';
 import { APP_VERSION_LABEL } from '@/lib/app-version';
 
 const menuItems = [
@@ -21,24 +19,16 @@ const menuItems = [
 ] as const;
 
 type SettingsState = { kill_switch?: string; ui_locale?: string };
-type UpdateState = { latestVersion?: string | null; updateAvailable?: boolean; releaseUrl?: string };
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const [locale, setLocale] = useState<AppLocale>('id');
+  const [locale, setLocale] = useState<AppLocale>('vi');
   const [settings, setSettings] = useState<SettingsState>({});
-  const [update, setUpdate] = useState<UpdateState>({});
 
   useEffect(() => {
     fetch('/api/settings').then(r => r.json()).then(data => {
       const next = data.settings || {};
       setSettings(next);
-      if (next.ui_locale === 'en') setLocale('en');
-    }).catch(() => undefined);
-  }, []);
-
-  useEffect(() => {
-    fetch('/api/update').then(response => response.ok ? response.json() : null).then(data => {
-      if (data) setUpdate(data);
+      if (next.ui_locale === 'en' || next.ui_locale === 'vi' || next.ui_locale === 'id') setLocale(next.ui_locale);
     }).catch(() => undefined);
   }, []);
 
@@ -48,10 +38,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     await fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: 'ui_locale', value: next }) });
   };
 
-  return <I18nProvider locale={locale} onLocaleChange={changeLocale}><DashboardShell settings={settings} update={update}>{children}</DashboardShell></I18nProvider>;
+  return <I18nProvider locale={locale} onLocaleChange={changeLocale}><DashboardShell settings={settings}>{children}</DashboardShell></I18nProvider>;
 }
 
-function DashboardShell({ children, settings, update }: { children: React.ReactNode; settings: SettingsState; update: UpdateState }) {
+function DashboardShell({ children, settings }: { children: React.ReactNode; settings: SettingsState }) {
   const pathname = usePathname();
   const router = useRouter();
   const { t, locale, setLocale } = useI18n();
@@ -72,7 +62,7 @@ function DashboardShell({ children, settings, update }: { children: React.ReactN
     router.push('/login');
   };
 
-  const label = (key: (typeof menuItems)[number]['key']) => key === 'dashboard' ? t.dashboard : key === 'schedule' ? t.schedule : key === 'content' ? t.content : key === 'replies' ? t.replies : key === 'sources' ? t.sources : key === 'settings' ? t.settings : key === 'analytics' ? (locale === 'en' ? 'Analytics' : 'Analitik') : (locale === 'en' ? 'Credentials' : 'Kredensial');
+  const label = (key: (typeof menuItems)[number]['key']) => key === 'dashboard' ? t.dashboard : key === 'schedule' ? t.schedule : key === 'content' ? t.content : key === 'replies' ? t.replies : key === 'sources' ? t.sources : key === 'settings' ? t.settings : key === 'analytics' ? (locale === 'en' ? 'Analytics' : 'Phân tích') : (locale === 'en' ? 'Credentials' : 'Thông tin đăng nhập');
 
   return (
     <div className="brutal-app flex min-h-[100dvh] overflow-hidden">
@@ -88,20 +78,10 @@ function DashboardShell({ children, settings, update }: { children: React.ReactN
             const isActive = pathname === item.href;
             return <Link key={item.href} href={item.href} className={`brutal-nav-link flex items-center gap-3 px-3 py-2 text-sm ${isActive ? 'brutal-nav-link--active' : ''}`}><item.icon className="h-4 w-4" strokeWidth={2.5} />{label(item.key)}</Link>;
           })}
-          <div className="brutal-brand-links" aria-label="Official links">
-            <a href={OFFICIAL_GITHUB_URL} target="_blank" rel="noopener noreferrer"><Image src="/brand/github.svg" alt="GitHub" width={16} height={16} />YANSTD888</a>
-            <a href={OFFICIAL_STORE_URL} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-4 w-4" aria-hidden="true" />TOKOYANS</a>
-            <a href={OFFICIAL_WEBSITE_URL} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-4 w-4" aria-hidden="true" />YANSTD888</a>
-          </div>
         </nav>
         <div className="border-t-[3px] border-black p-4">
-          {update.updateAvailable && update.latestVersion && update.releaseUrl ? (
-            <a href={update.releaseUrl} target="_blank" rel="noopener noreferrer" className="mb-3 block border-2 border-black bg-yellow-200 px-3 py-2 text-xs font-bold text-black">
-              Update tersedia: v{update.latestVersion} → buka release
-            </a>
-          ) : null}
           <label className="mb-1 block text-xs font-bold uppercase tracking-wide">{t.language}</label>
-          <select value={locale} onChange={event => void setLocale(event.target.value as AppLocale)} className="mb-3 w-full px-2 py-2 text-sm"><option value="id">Bahasa Indonesia</option><option value="en">English</option></select>
+          <select value={locale} onChange={event => void setLocale(event.target.value as AppLocale)} className="mb-3 w-full px-2 py-2 text-sm"><option value="vi">Tiếng Việt</option><option value="id">Bahasa Indonesia</option><option value="en">English</option></select>
 
           <button onClick={toggleKillSwitch} disabled={loading} className={`mb-2 flex w-full items-center justify-center gap-2 px-3 py-2 text-sm ${killSwitch ? 'bg-gray-100 text-gray-800' : 'bg-green-100 text-green-800'}`}>{killSwitch ? `${t.killSwitch}: ON` : `${t.killSwitch}: OFF`}</button>
           <button onClick={logout} className="flex w-full items-center justify-center gap-2 bg-pink-300 px-3 py-2 text-sm text-black"><LogOut className="h-4 w-4" strokeWidth={2.5} />{t.logout}</button>

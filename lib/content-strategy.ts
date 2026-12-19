@@ -144,17 +144,97 @@ const EN_CTA_MECHANISMS = [
   ['counter_opinion', 'End with one relevant counter-opinion question.'],
 ] as const;
 
-export function getContentStrategy(pillar: string, seed = '', variation = 0, locale: 'id' | 'en' = 'id'): ContentStrategy {
+// ===== Bộ chiến lược tiếng Việt (locale 'vi') =====
+// topicTag giữ ASCII để an toàn khi gửi lên Threads API; keywords là tiếng Việt tự nhiên,
+// ngắn, dễ xuất hiện tự nhiên trong 100 ký tự đầu bài (yêu cầu của quality gate).
+const VI_STRATEGIES: Record<string, Strategy> = {
+  'ai-news': {
+    label: 'Tin AI & công nghệ',
+    topicTag: 'AI News',
+    clusters: [
+      ['trí tuệ nhân tạo', 'công nghệ AI', 'mô hình AI'],
+      ['AI tạo sinh', 'xu hướng AI', 'ứng dụng AI'],
+    ],
+  },
+  'ai-tools': {
+    label: 'Công cụ AI',
+    topicTag: 'AI Tools',
+    clusters: [
+      ['công cụ AI', 'tự động hóa', 'ứng dụng AI'],
+      ['AI agent', 'workflow AI', 'AI cho công việc'],
+    ],
+  },
+  'tech-vn': {
+    label: 'Công nghệ Việt Nam',
+    topicTag: 'Tech Vietnam',
+    clusters: [
+      ['công nghệ Việt Nam', 'startup Việt', 'sản phẩm công nghệ'],
+      ['tin công nghệ', 'công ty công nghệ', 'đổi mới sáng tạo'],
+    ],
+  },
+  'dev-insights': {
+    label: 'Góc nhìn lập trình viên',
+    topicTag: 'Developer Insights',
+    clusters: [
+      ['kinh nghiệm lập trình', 'lập trình viên', 'clean code'],
+      ['học lập trình', 'tips coding', 'career developer'],
+    ],
+  },
+  'ai-research': {
+    label: 'Nghiên cứu AI',
+    topicTag: 'AI Research',
+    clusters: [
+      ['nghiên cứu AI', 'machine learning', 'mô hình AI'],
+      ['đột phá AI', 'xu hướng AI', 'bài nghiên cứu'],
+    ],
+  },
+};
+
+const VI_HOOK_INSTRUCTIONS = [
+  'Bắt đầu từ vấn đề hoặc thiệt hại thực tế mà SOURCE EXCERPTS có thể giải thích.',
+  'Bắt đầu từ một tương phản bác bỏ giả định phổ biến, rồi chứng minh bằng SOURCE EXCERPTS.',
+  'Bắt đầu từ triệu chứng cụ thể người đọc nhận ra, rồi chỉ ra nguyên nhân hoặc bước tiếp theo.',
+  'Bắt đầu từ kết quả hoặc thay đổi được SOURCE EXCERPTS chứng minh, không phải lời hứa.',
+  'Bắt đầu bằng sự tò mò chân thật: nêu một chi tiết quan trọng từ SOURCE EXCERPTS, rồi trả lời trong nội dung.',
+  'Bắt đầu từ quan sát hoặc mô hình thực tế xuất hiện trong SOURCE EXCERPTS.',
+  'Bắt đầu từ trade-off thực tế: điều gì bị đánh đổi nếu bỏ qua một lựa chọn.',
+  'Bắt đầu từ một ngộ nhận được SOURCE EXCERPTS sửa lại.',
+  'Bắt đầu từ câu hỏi chẩn đoán khiến người đọc tự kiểm tra tình trạng của mình.',
+  'Bắt đầu từ so sánh trước/sau hoặc cũ/mới được SOURCE EXCERPTS hỗ trợ.',
+  'Bắt đầu từ quyết định thực tế người đọc phải đưa ra, với hậu quả rõ ràng.',
+  'Bắt đầu từ bước thử ngắn người đọc làm được ngay hôm nay dựa trên SOURCE EXCERPTS.',
+];
+const VI_CONTENT_FORMATS = [
+  ['source_consequence', 'Bắt đầu từ một phát hiện trong nguồn, rồi chỉ ra hệ quả trong công việc của người đọc.'],
+  ['tradeoff', 'So sánh hai lựa chọn thực tế; cho người đọc lý do chọn, không chỉ định nghĩa.'],
+  ['mini_case', 'Làm teardown ngắn: vấn đề nhìn thấy, quyết định nhỏ, rồi tác động có bằng chứng. Không bịa kết quả hay trải nghiệm cá nhân.'],
+  ['checklist', 'Viết 2-3 mục kiểm tra nhanh làm được hôm nay, không phải danh sách lý thuyết.'],
+  ['misconception', 'Mở bằng một giả định phổ biến, rồi sửa bằng bằng chứng và ví dụ thực tế.'],
+  ['process_story', 'Dùng mạch ma sát → bước → bài học thực tế, không nhận trải nghiệm không có trong nguồn.'],
+  ['evidence_opinion', 'Đưa quan điểm rõ ràng nhưng hợp lý, kiểm chứng bằng một bằng chứng và nêu một giới hạn.'],
+] as const;
+const VI_CTA_MECHANISMS = [
+  ['choice_ab', 'Kết thúc bằng một lựa chọn A/B dễ trả lời.'],
+  ['field_experience', 'Kết thúc bằng một câu hỏi về trải nghiệm thực tế cụ thể.'],
+  ['self_diagnosis', 'Kết thúc bằng một câu hỏi chẩn đoán ngắn cho tình trạng người đọc.'],
+  ['counter_opinion', 'Kết thúc bằng một câu hỏi ý kiến phản biện liên quan.'],
+] as const;
+
+export function getContentStrategy(pillar: string, seed = '', variation = 0, locale: 'id' | 'en' | 'vi' = 'id'): ContentStrategy {
   const configuredPillar = getContentPillar(pillar);
-  const strategyMap = locale === 'en' ? EN_STRATEGIES : STRATEGIES;
+  const useVi = locale === 'vi';
+  const useEn = locale === 'en';
+  const strategyMap = useVi ? VI_STRATEGIES : useEn ? EN_STRATEGIES : STRATEGIES;
   const strategy = strategyMap[pillar] || (configuredPillar ? {
     label: configuredPillar.name,
     topicTag: configuredPillar.name,
-    clusters: [[configuredPillar.name, `${configuredPillar.name} practical`, `how to use ${configuredPillar.name}`]],
-  } : locale === 'en' ? EN_STRATEGIES.github : FALLBACK);
-  const hookInstructions = locale === 'en' ? EN_HOOK_INSTRUCTIONS : HOOK_INSTRUCTIONS;
-  const contentFormats = locale === 'en' ? EN_CONTENT_FORMATS : CONTENT_FORMATS;
-  const ctaMechanisms = locale === 'en' ? EN_CTA_MECHANISMS : CTA_MECHANISMS;
+    clusters: useVi
+      ? [[configuredPillar.name, 'công nghệ', 'AI']]
+      : [[configuredPillar.name, `${configuredPillar.name} practical`, `how to use ${configuredPillar.name}`]],
+  } : useVi ? VI_STRATEGIES['ai-news'] : useEn ? EN_STRATEGIES.github : FALLBACK);
+  const hookInstructions = useVi ? VI_HOOK_INSTRUCTIONS : useEn ? EN_HOOK_INSTRUCTIONS : HOOK_INSTRUCTIONS;
+  const contentFormats = useVi ? VI_CONTENT_FORMATS : useEn ? EN_CONTENT_FORMATS : CONTENT_FORMATS;
+  const ctaMechanisms = useVi ? VI_CTA_MECHANISMS : useEn ? EN_CTA_MECHANISMS : CTA_MECHANISMS;
   const safeVariation = Math.max(0, Math.floor(variation));
   const cluster = strategy.clusters[(stableIndex(`${pillar}:${seed}`, strategy.clusters.length) + safeVariation) % strategy.clusters.length];
   const hookIndex = (stableIndex(pillar, hookInstructions.length) + safeVariation) % hookInstructions.length;

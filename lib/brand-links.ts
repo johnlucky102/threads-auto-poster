@@ -1,4 +1,6 @@
-export const OFFICIAL_GITHUB_URL = 'https://github.com/yanstd888';
-export const OFFICIAL_STORE_URL = 'https://lynk.id/tokoyans';
-export const OFFICIAL_WEBSITE_URL = 'https://yanstd.web.id';
-export const ACCOUNT_POSITIONING = 'Membantu UMKM dan builder memakai AI, automation, dan website agar bekerja lebih cepat dan menghasilkan lebih banyak.';
+// Branding của riêng bạn — đã gỡ toàn bộ liên kết tới tác giả/website gốc.
+export const OFFICIAL_GITHUB_URL = '';
+export const OFFICIAL_STORE_URL = '';
+export const OFFICIAL_WEBSITE_URL = '';
+
+export const ACCOUNT_POSITIONING = 'Công cụ tự động lên lịch, soạn nội dung và đăng bài Threads cho tài khoản của chính bạn.';

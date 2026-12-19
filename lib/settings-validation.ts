@@ -116,8 +116,8 @@ export function validateSettingValue(key: string, raw: unknown): string | Error 
   if (key === 'reply_discovery_interval_minutes') return integerInRange(value, 5, 1440, 'Interval discovery harus 5–1440 menit');
   if (key === 'reply_max_post_age_hours') return integerInRange(value, 1, 720, 'Umur post maksimum harus 1–720 jam');
   if (key === 'reply_relevance_threshold' || key === 'reply_auto_score_threshold') return integerInRange(value, 0, 100, 'Threshold relevance harus 0–100');
-  if (key === 'reply_language_mode') return ['match_target', 'id', 'en'].includes(value) ? value : new Error('Mode bahasa reply tidak valid');
-  if (key === 'ui_locale' || key === 'content_locale') return value === 'id' || value === 'en' ? value : new Error('Locale tidak valid');
+  if (key === 'reply_language_mode') return ['match_target', 'id', 'en', 'vi'].includes(value) ? value : new Error('Mode bahasa reply tidak valid');
+  if (key === 'ui_locale' || key === 'content_locale') return ['id', 'en', 'vi'].includes(value) ? value : new Error('Locale tidak valid');
   if (key === 'posting_mode') return value === 'approval' || value === 'auto' ? value : new Error('Posting mode tidak valid');
   if (key === 'kill_switch') return value === 'true' || value === 'false' ? value : new Error('Kill switch tidak valid');
   return value.length > 0 && value.length <= 200 ? value : new Error('Nilai setting tidak valid');

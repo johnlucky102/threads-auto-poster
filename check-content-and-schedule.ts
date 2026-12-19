@@ -56,13 +56,13 @@ const positioningRejected = runQualityGate({
   replies: [], keywords: [], requiredKeywords: [], sourceUrls: [], postType: 'education', softSelling: false,
   requireAccountPositioning: true,
 });
-assert.ok(positioningRejected.reasons.some(reason => reason.includes('positioning akun')));
+assert.ok(positioningRejected.reasons.some(reason => reason.includes('định vị tài khoản')));
 const unverifiedOutcomeRejected = runQualityGate({
   text: 'Klien saya omzet naik setelah proyek ini selesai.',
   replies: [], keywords: [], requiredKeywords: [], sourceUrls: [], postType: 'education', softSelling: false,
   rejectUnverifiedOutcomeClaims: true,
 });
-assert.ok(unverifiedOutcomeRejected.reasons.some(reason => reason.includes('Klaim hasil')));
+assert.ok(unverifiedOutcomeRejected.reasons.some(reason => reason.includes('tuyên bố kết quả')));
 assert.equal(sourceResponseHealth({ id: 1, name: 'repo', url: resourceUrl, source_type: 'github' }, 403), 'transient');
 assert.equal(sourceResponseHealth({ id: 2, name: 'page', url: 'https://example.com/', source_type: 'web' }, 403), 'dead');
 
@@ -71,11 +71,11 @@ const missingEngagementCta = runQualityGate({
   replies: [], keywords: [], requiredKeywords, sourceUrls: [resourceUrl], requiredResourceUrl: resourceUrl,
   postType: 'education', softSelling: false,
 });
-assert.ok(missingEngagementCta.reasons.some(reason => reason.includes('CTA engagement')));
+assert.ok(missingEngagementCta.reasons.some(reason => reason.includes('CTA tương tác')));
 const threadedDraft = runQualityGate({ text: `3 repo GitHub terbaik untuk dicoba kalau kamu butuh repository open source dan tools developer gratis. ${resourceUrl} Repo mana yang paling berguna untuk workflow-mu? #opensource`, replies: ['Tambahan'], keywords: [], requiredKeywords, sourceUrls: [resourceUrl], requiredResourceUrl: resourceUrl, postType: 'education', softSelling: false, standaloneOnly: true });
-assert.ok(threadedDraft.reasons.some(reason => reason.includes('satu post')));
+assert.ok(threadedDraft.reasons.some(reason => reason.includes('một post')));
 const repairedCta = ensureNaturalQuestionCta(`3 repo GitHub terbaik untuk dicoba kalau kamu butuh repository open source dan tools developer gratis. ${resourceUrl}`, [], 'field_experience');
-assert.ok(!runQualityGate({ text: repairedCta.text, replies: repairedCta.replies, keywords: [], requiredKeywords, sourceUrls: [resourceUrl], requiredResourceUrl: resourceUrl, postType: 'education', softSelling: false }).reasons.some(reason => reason.includes('CTA engagement')));
+assert.ok(!runQualityGate({ text: repairedCta.text, replies: repairedCta.replies, keywords: [], requiredKeywords, sourceUrls: [resourceUrl], requiredResourceUrl: resourceUrl, postType: 'education', softSelling: false }).reasons.some(reason => reason.includes('engagement bait')));
 const splitThread = splitOverlongThreadParts('Pendek.', ['x '.repeat(320)]);
 assert.ok([splitThread.text, ...splitThread.replies].every(part => part.length <= 500));
 assert.ok(splitThread.replies.length >= 2);
@@ -83,7 +83,7 @@ const teamQuestionCta = runQualityGate({
   text: 'Banyak pemilik website UMKM kehilangan calon pelanggan saat halaman lambat merespons, menurut dokumentasi web.dev tentang INP. Website bisnis kecil perlu mengukur respons tombol sebelum memperbanyak elemen visual. Di tim kamu, tombol mana yang paling sering terasa lambat saat ditekan? #websiteUMKM',
   replies: [], keywords: [], requiredKeywords: ['website UMKM', 'website bisnis kecil'], sourceUrls: ['https://web.dev/'], postType: 'education', softSelling: false,
 });
-assert.ok(!teamQuestionCta.reasons.some(reason => reason.includes('CTA engagement')), teamQuestionCta.reasons.join('; '));
+assert.ok(!teamQuestionCta.reasons.some(reason => reason.includes('engagement bait')), teamQuestionCta.reasons.join('; '));
 const placeQuestionCta = runQualityGate({
   text: 'Pilih tunda update atau pasrah keamanan siber kantor ditembus? Catatan keamanan siber menunjukkan patch rutin perlu menjaga sistem. Di tempatmu, update software langsung dipasang atau sering ditunda? #PatchManagement',
   replies: [], keywords: [], requiredKeywords: ['keamanan siber', 'patch rutin'], sourceUrls: ['https://example.com/'], postType: 'education', softSelling: false,
@@ -93,13 +93,13 @@ const naturalTailQuestion = runQualityGate({
   text: 'Banyak yang kira pakai tools AI gratis langsung bikin bot pintar. Nyatanya, workflow tanpa kontrol gampang melenceng. Framework ini membantu routing agent tetap terukur. Atau framework serba instan justru bikin malas paham dasar backend? #AIAgent',
   replies: [], keywords: [], requiredKeywords: ['tools AI gratis', 'workflow AI'], sourceUrls: ['https://example.com/'], postType: 'education', softSelling: false,
 });
-assert.ok(!naturalTailQuestion.reasons.some(reason => reason.includes('CTA engagement')), naturalTailQuestion.reasons.join('; '));
-assert.ok(!naturalTailQuestion.reasons.some(reason => reason.includes('Hook harus')), naturalTailQuestion.reasons.join('; '));
+assert.ok(!naturalTailQuestion.reasons.some(reason => reason.includes('engagement bait')), naturalTailQuestion.reasons.join('; '));
+assert.ok(!naturalTailQuestion.reasons.some(reason => reason.includes('Hook phải')), naturalTailQuestion.reasons.join('; '));
 const choiceCta = runQualityGate({
   text: 'Abaikan evaluasi saat memasang agent skill? Sistem jadi sulit dikendalikan. Pilih mana: A. Uji ketat B. Langsung deploy #AIAgent',
   replies: [], keywords: [], requiredKeywords: ['agent skill'], sourceUrls: ['https://example.com/'], postType: 'education', softSelling: false,
 });
-assert.ok(!choiceCta.reasons.some(reason => reason.includes('CTA engagement')), choiceCta.reasons.join('; '));
+assert.ok(!choiceCta.reasons.some(reason => reason.includes('engagement bait')), choiceCta.reasons.join('; '));
 const separateCtas = runQualityGate({
   text: 'Banyak yang kira workflow AI cukup dengan prompt. Kenyataannya evaluasi tetap wajib. Tulis pilihanmu di komentar lalu bagikan postingan ini. #AIAgent',
   replies: [], keywords: [], requiredKeywords: ['workflow AI'], sourceUrls: ['https://example.com/'], postType: 'education', softSelling: false,
@@ -119,7 +119,7 @@ const stackedUrls = runQualityGate({
   text: 'Banyak tim salah pilih repository open source karena tidak cek maintainer. Repo GitHub terbaik butuh evaluasi sebelum dipakai. Mana yang paling kamu cek dulu? https://example.com/a https://example.com/b #github',
   replies: [], keywords: [], requiredKeywords, sourceUrls: [resourceUrl], postType: 'education', softSelling: false,
 });
-assert.ok(stackedUrls.reasons.some(reason => reason.includes('Maksimal satu URL')), stackedUrls.reasons.join('; '));
+assert.ok(stackedUrls.reasons.some(reason => reason.includes('Tối đa một URL')), stackedUrls.reasons.join('; '));
 const trackingUrl = runQualityGate({
   text: 'Banyak tim salah pilih repository open source karena tidak cek maintainer. Repo GitHub terbaik butuh evaluasi sebelum dipakai. Mana yang paling kamu cek dulu? https://example.com/a?utm_source=threads #github',
   replies: [], keywords: [], requiredKeywords, sourceUrls: [resourceUrl], postType: 'education', softSelling: false,
@@ -131,7 +131,7 @@ const missingResourceUrl = runQualityGate({
   replies: [], keywords: [], requiredKeywords, sourceUrls: [resourceUrl], requiredResourceUrl: resourceUrl,
   postType: 'education', softSelling: false,
 });
-assert.ok(missingResourceUrl.reasons.some(reason => reason.includes('wajib dicantumkan penuh')));
+assert.ok(missingResourceUrl.reasons.some(reason => reason.includes('bắt buộc phải được ghi đầy đủ')));
 
 const missingDerivative = runQualityGate({
   text: '3 repo GitHub terbaik untuk dicoba minggu ini karena dokumentasinya rapi. #opensource',
@@ -142,20 +142,20 @@ const missingDerivative = runQualityGate({
   postType: 'education',
   softSelling: false,
 });
-assert.ok(missingDerivative.reasons.some((reason: string) => reason.includes('turunan')));
+assert.ok(missingDerivative.reasons.some((reason: string) => reason.includes('từ khóa phụ')));
 
 const stale = runQualityGate({
   text: 'Riset 2025 menyebut 3 repo GitHub terbaik untuk repository open source dan tools developer gratis. #opensource',
   replies: [], keywords: [], requiredKeywords, sourceUrls: ['https://github.com/'], postType: 'education', softSelling: false,
 });
-assert.ok(stale.reasons.some(reason => reason.includes('tahun lama')));
+assert.ok(stale.reasons.some(reason => reason.includes('năm cũ')));
 
 const capitalizedCta = runQualityGate({
   text: 'Website UMKM terlihat profesional bukan karena tampilannya ramai, tetapi karena website bisnis kecil memberi respons yang jelas saat dipakai dari HP. Di web usahamu, bagian mana yang paling sering membuat calon pembeli berhenti? #websiteUMKM',
   replies: [], keywords: [], requiredKeywords: ['website UMKM', 'website bisnis kecil'], sourceUrls: ['https://web.dev/'], postType: 'education', softSelling: false,
 });
 assert.equal(capitalizedCta.passed, true, capitalizedCta.reasons.join('; '));
-assert.ok(!capitalizedCta.reasons.some(reason => reason.includes('Hook harus')));
+assert.ok(!capitalizedCta.reasons.some(reason => reason.includes('Hook phải')));
 
 const sourceGroundedBanyakHook = runQualityGate({
   text: 'Banyak pemilik website UMKM kehilangan calon pelanggan saat halaman lambat merespons, menurut dokumentasi web.dev tentang INP. Website bisnis kecil perlu mengukur respons tombol sebelum memperbanyak elemen visual. Tombol mana di web usahamu yang paling sering terasa lambat? #websiteUMKM',
@@ -174,13 +174,13 @@ const genericOpening = runQualityGate({
   replies: [], keywords: [], requiredKeywords: ['website UMKM', 'website bisnis kecil'], sourceUrls: ['https://web.dev/'], postType: 'education', softSelling: false,
 });
 assert.equal(genericOpening.passed, false);
-assert.ok(genericOpening.reasons.some(reason => reason.includes('Hook harus')));
+assert.ok(genericOpening.reasons.some(reason => reason.includes('Hook phải')));
 
 const tooManyHashtags = runQualityGate({
   text: 'Website UMKM terlihat profesional bukan karena tampilannya ramai, tetapi karena website bisnis kecil memberi respons yang jelas saat dipakai dari HP. Simpan panduan ini untuk audit web berikutnya. #satu #dua #tiga #empat',
   replies: [], keywords: [], requiredKeywords: ['website UMKM', 'website bisnis kecil'], sourceUrls: ['https://web.dev/'], postType: 'education', softSelling: false,
 });
-assert.ok(tooManyHashtags.reasons.some(reason => reason.includes('harus 1-3')));
+assert.ok(tooManyHashtags.reasons.some(reason => reason.includes('phải là 1-3')));
 
 const githubHashtags = normalizePillarHashtags('Konten repo. #webdev #Tech #opensource', [], 'github');
 assert.equal(githubHashtags.text, 'Konten repo.\n\n#Tech #webdev #opensource');
@@ -197,25 +197,25 @@ const wrongFirstHashtag = runQualityGate({
   text: 'Pilih repo yang dokumentasinya jelas agar proyek tidak tersendat. Repo GitHub terbaik ini cocok menjadi repository open source untuk tools developer gratis. Mana yang ingin kamu coba? #opensource #github',
   replies: [], keywords: [], requiredKeywords, sourceUrls: [resourceUrl], postType: 'education', softSelling: false, pillar: 'github',
 });
-assert.ok(wrongFirstHashtag.reasons.some(reason => reason.includes('Hashtag pertama')));
+assert.ok(wrongFirstHashtag.reasons.some(reason => reason.includes('Hashtag đầu tiên')));
 
 const duplicate = runQualityGate({
   text: '3 repo GitHub terbaik untuk dicoba kalau kamu butuh repository open source dan tools developer gratis. #opensource',
   replies: [], keywords: [], requiredKeywords, sourceUrls: ['https://github.com/'], postType: 'education', softSelling: false,
 }, ['3 repo GitHub terbaik untuk dicoba kalau kamu butuh repository open source dan tools developer gratis. #opensource']);
-assert.ok(duplicate.reasons.some(reason => reason.includes('terlalu mirip')));
+assert.ok(duplicate.reasons.some(reason => reason.includes('quá giống')));
 
 const paraphrasedContent = runQualityGate({
   text: 'Website UMKM jangan cuma estetik. Optimasi gambar, navigasi sederhana, dan Core Web Vitals bikin website bisnis kecil lebih nyaman di HP. Simpan untuk audit berikutnya. #websiteUMKM',
   replies: [], keywords: [], requiredKeywords: ['website UMKM', 'website bisnis kecil'], sourceUrls: ['https://web.dev/'], postType: 'education', softSelling: false,
 }, ['Website UMKM bukan soal tampilan saja. Core Web Vitals, gambar ringan, dan navigasi simpel membuat website bisnis kecil nyaman dibuka lewat HP. Simpan untuk audit berikutnya. #websiteUMKM']);
-assert.ok(paraphrasedContent.reasons.some(reason => reason.includes('Inti konten terlalu mirip')));
+assert.ok(paraphrasedContent.reasons.some(reason => reason.includes('Nội dung chính quá giống')));
 const educationPromoLeak = runQualityGate({
   text: 'Website UMKM perlu jelas agar calon pembeli percaya. Cek https://example.com untuk bantuan. Simpan panduan ini. #websiteUMKM',
   replies: [], keywords: [], requiredKeywords: ['website UMKM'], sourceUrls: ['https://web.dev/'], postType: 'education', softSelling: false,
   promoWebsiteUrl: 'https://example.com',
 });
-assert.ok(educationPromoLeak.reasons.some(reason => reason.includes('tidak boleh memuat https://example.com')));
+assert.ok(educationPromoLeak.reasons.some(reason => reason.includes('không được chứa https://example.com')));
 assert.equal(new Set(Array.from({ length: 7 }, (_, index) => getContentStrategy('ai', 'format-seed', index).contentFormat)).size, 7, 'seven content formats must rotate');
 
 const slots = planDailySlotTimes({ year: 2026, month: 10, day: 15 }, 10, 8, 20, 'Asia/Jakarta');
@@ -300,13 +300,13 @@ assert.equal(classifyPreparationError('source timeout'), 'source_transient');
 assert.equal(classifyPreparationError('invalid_json'), 'invalid_json');
 assert.equal(classifyPreparationError('quality_gate'), 'quality_reject');
 assert.equal(classifyPreparationError('source_transient: GitHub resource unavailable'), 'source_transient');
-assert.deepEqual(normalizeHermesInvocationConfig('THREADS', 'yanstd-v1'), { model: 'THREADS', provider: 'yanstd-v1' }, 'THREADS must reach Hermes as an explicit model argument');
+assert.deepEqual(normalizeHermesInvocationConfig('THREADS', 'demo-v1'), { model: 'THREADS', provider: 'demo-v1' }, 'THREADS must reach Hermes as an explicit model argument');
 assert.ok(normalizeHermesInvocationConfig('THREADS', 'cli').error, 'placeholder provider must fail before generation starts');
-const rewriteArgs = buildHermesCliArgs({ model: 'THREADS', provider: 'yanstd-v1' }, HUMANIZER_REWRITE_CLI_OPTIONS);
+const rewriteArgs = buildHermesCliArgs('prompt', { model: 'THREADS', provider: 'demo-v1' }, HUMANIZER_REWRITE_CLI_OPTIONS);
 assert.ok(rewriteArgs.includes('--max-turns'), 'humanizer rewrite must cap tool-calling turns so the agent answers JSON instead of exploring');
 assert.equal(rewriteArgs[rewriteArgs.indexOf('--max-turns') + 1], '1');
 assert.equal(HUMANIZER_REWRITE_CLI_OPTIONS.acceptOutputOnNonZeroExit, true, 'rewrite must keep stdout when the CLI exits non-zero after printing JSON');
-assert.equal(buildHermesCliArgs({ model: 'THREADS', provider: 'yanstd-v1' })[buildHermesCliArgs({ model: 'THREADS', provider: 'yanstd-v1' }).indexOf('-m') + 1], 'THREADS', 'default CLI args must keep the explicit model argument');
+assert.equal(buildHermesCliArgs('prompt', { model: 'THREADS', provider: 'demo-v1' })[buildHermesCliArgs('prompt', { model: 'THREADS', provider: 'demo-v1' }).indexOf('-m') + 1], 'THREADS', 'default CLI args must keep the explicit model argument');
 assert.equal(shouldRetryPreparationUntilSlot('agent_crash'), true);
 assert.equal(shouldRetryPreparationUntilSlot('invalid_json'), true);
 assert.equal(shouldRetryPreparationUntilSlot('source_transient'), true);
@@ -473,3 +473,28 @@ assert.ok(approvedSources.filter(source => source.pillar === 'github' && source.
 assert.ok(approvedSources.filter(source => source.pillar === 'ai' && source.url.startsWith('https://github.com/')).length >= 11, 'AI needs a 14-day rotation pool');
 
 console.log('PASS content gate, varied retry prompts, source registry, and duplicate-publish claim');
+// --- VI hook signal: Unicode boundaries (regression: JS \b never matches diacritics) ---
+const viContrastHook = runQualityGate({
+  text: 'Người ta vẫn nghĩ code sạch là việc của senior, nhưng kinh nghiệm lập trình cho thấy junior cũng viết clean code được. Cách đơn giản là thử đọc code bằng tai. Bạn đã thử chưa? https://example.com/bai-viet #CleanCode',
+  replies: [], keywords: [], requiredKeywords: [], sourceUrls: [resourceUrl], postType: 'education', softSelling: false, language: 'vi',
+});
+assert.ok(!viContrastHook.reasons.some(reason => reason.includes('Hook phải')), 'VI contrast hook must be recognized: ' + viContrastHook.reasons.join('; '));
+const viGenericHook = runQualityGate({
+  text: 'Hôm nay tôi muốn chia sẻ một điều thú vị với mọi người. Bạn đã thử chưa? https://example.com/bai-viet #CleanCode',
+  replies: [], keywords: [], requiredKeywords: [], sourceUrls: [resourceUrl], postType: 'education', softSelling: false, language: 'vi',
+});
+assert.ok(viGenericHook.reasons.some(reason => reason.includes('Hook phải')), 'VI generic hook must still fail');
+
+// --- Source URL allowlist: URLs in text must belong to fetched sources ---
+const allowedUrls = ['https://example.com/bai-viet'];
+const strangerUrlPost = runQualityGate({
+  text: 'Bài viết có số liệu 40% từ nguồn. Bạn nghĩ sao? https://quin.fyi/posts/what-code-looks-like.html #CleanCode',
+  replies: [], keywords: [], requiredKeywords: [], sourceUrls: allowedUrls, allowedSourceUrls: allowedUrls, postType: 'education', softSelling: false, language: 'vi',
+});
+assert.ok(strangerUrlPost.reasons.some(reason => reason.includes('không thuộc nguồn')), 'stranger URL must be rejected: ' + strangerUrlPost.reasons.join('; '));
+const allowedUrlPost = runQualityGate({
+  text: 'Bài viết có số liệu 40% từ nguồn. Bạn nghĩ sao? https://example.com/bai-viet #CleanCode',
+  replies: [], keywords: [], requiredKeywords: [], sourceUrls: allowedUrls, allowedSourceUrls: allowedUrls, postType: 'education', softSelling: false, language: 'vi',
+});
+assert.ok(!allowedUrlPost.reasons.some(reason => reason.includes('không thuộc nguồn')), 'allowed URL must pass: ' + allowedUrlPost.reasons.join('; '));
+console.log('PASS VI hook signal + source URL allowlist');

@@ -126,7 +126,7 @@ export function getReplyText(candidate: ReplyCandidate): string {
   return (candidate.edited_reply || candidate.generated_reply || '').trim();
 }
 
-export function evaluateReplyPost(discovered: DiscoveredReplyPost, target: ReplyTarget | null, now = Date.now()): { score: number; reason: string; riskFlags: string[]; skipped: boolean; skipReason: string | null; language: 'id' | 'en' } {
+export function evaluateReplyPost(discovered: DiscoveredReplyPost, target: ReplyTarget | null, now = Date.now()): { score: number; reason: string; riskFlags: string[]; skipped: boolean; skipReason: string | null; language: 'id' | 'en' | 'vi' } {
   const post = discovered.post;
   const reasons: string[] = [];
   const blockers: string[] = [];
@@ -239,9 +239,11 @@ function parseTimestamp(value?: string): number | null {
   return Number.isFinite(timestamp) ? timestamp : null;
 }
 
-function detectReplyLanguage(text: string): 'id' | 'en' {
+function detectReplyLanguage(text: string): 'id' | 'en' | 'vi' {
+  const vietnamese = (text.match(/[ăâđêôơưàáảãạắằẳẵặấầẩẫậèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộớờởỡợùúủũụưứừửữựỳýỷỹỵ]/giu) || []).length;
   const indonesian = (text.match(/\b(?:yang|dan|untuk|dengan|kalau|bisa|sudah|belum|karena|pakai|lebih|usaha|kamu|saya)\b/giu) || []).length;
   const english = (text.match(/\b(?:the|and|for|with|when|can|have|because|use|more|your|you|business|workflow)\b/giu) || []).length;
+  if (vietnamese > 0 && vietnamese >= indonesian && vietnamese >= english) return 'vi';
   return indonesian >= english ? 'id' : 'en';
 }
 

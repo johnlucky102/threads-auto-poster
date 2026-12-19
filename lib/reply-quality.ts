@@ -1,7 +1,7 @@
 export interface ReplyQualityInput {
   replyText: string;
   targetText: string;
-  targetLanguage: 'id' | 'en';
+  targetLanguage: 'id' | 'en' | 'vi';
   recentReplies?: string[];
   blockedRiskFlags?: string[];
 }
@@ -48,6 +48,7 @@ export function runReplyQualityGate(input: ReplyQualityInput): ReplyQualityResul
   if (!VALUE_TERMS.test(text) && meaningfulTokens(text).length < 10) { reasons.push('no_useful_implementation_detail'); score -= 25; }
   if (input.targetLanguage === 'id' && englishWordCount(text) > indonesianWordCount(text) + 3) { reasons.push('language_mismatch'); score -= 30; }
   if (input.targetLanguage === 'en' && indonesianWordCount(text) > englishWordCount(text) + 3) { reasons.push('language_mismatch'); score -= 30; }
+  if (input.targetLanguage === 'vi' && englishWordCount(text) + indonesianWordCount(text) > vietnameseWordCount(text) + 3) { reasons.push('language_mismatch'); score -= 30; }
   return { passed: reasons.length === 0 && score >= 70, score: Math.max(0, score), reasons };
 }
 
@@ -77,6 +78,10 @@ function indonesianWordCount(value: string): number {
 
 function englishWordCount(value: string): number {
   return (value.match(/\b(?:the|and|for|with|when|can|have|because|use|more|your|you|business|workflow|part|team)\b/giu) || []).length;
+}
+
+function vietnameseWordCount(value: string): number {
+  return (value.match(/\b(?:của|và|được|không|có|cho|với|khi|bạn|tôi|đã|đang|là|các|trong|này|đó|nhưng|vì|nếu|để|từ|đến|thì|một|người|khi|làm|đây|rất|nhiều|thường)\b/giu) || []).length + (value.match(/[ăâđêôơưàáảãạắằẳẵặấầẩẫậèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộớờởỡợùúủũụưứừửữựỳýỷỹỵ]/giu) || []).length;
 }
 
 const STOP_WORDS = new Set('yang dan untuk dengan dari pada ini itu di ke adalah sebagai bisa agar atau juga dalam karena buat bagi sudah akan tidak lebih jika kamu kami saya kita the and for with from this that are is to of a in on your you'.split(' '));

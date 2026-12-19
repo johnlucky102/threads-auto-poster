@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 
-export type AppLocale = 'id' | 'en';
+export type AppLocale = 'id' | 'en' | 'vi';
 
 type Messages = {
   appName: string;
@@ -27,10 +27,13 @@ type Messages = {
 
 const messages: Record<AppLocale, Messages> = {
   id: {
-    appName: 'Threads Auto Poster', dashboard: 'Dashboard', content: 'Konten', replies: 'Reply Agent', schedule: 'Jadwal', sources: 'Sumber', settings: 'Pengaturan', language: 'Bahasa', github: 'GitHub', website: 'Website', killSwitch: 'Kill switch', killSwitchOn: 'Matikan auto-post', killSwitchOff: 'Nyalakan auto-post', logout: 'Keluar', login: 'Masuk', password: 'Password', signIn: 'Masuk', invalidLogin: 'Password salah',
+    appName: 'Threads Control', dashboard: 'Dashboard', content: 'Konten', replies: 'Reply Agent', schedule: 'Jadwal', sources: 'Sumber', settings: 'Pengaturan', language: 'Bahasa', github: 'GitHub', website: 'Website', killSwitch: 'Kill switch', killSwitchOn: 'Matikan auto-post', killSwitchOff: 'Nyalakan auto-post', logout: 'Keluar', login: 'Masuk', password: 'Password', signIn: 'Masuk', invalidLogin: 'Password salah',
   },
   en: {
-    appName: 'Threads Auto Poster', dashboard: 'Dashboard', content: 'Content', replies: 'Reply Agent', schedule: 'Schedule', sources: 'Sources', settings: 'Settings', language: 'Language', github: 'GitHub', website: 'Website', killSwitch: 'Kill switch', killSwitchOn: 'Disable auto-post', killSwitchOff: 'Enable auto-post', logout: 'Log out', login: 'Log in', password: 'Password', signIn: 'Sign in', invalidLogin: 'Invalid password',
+    appName: 'Threads Control', dashboard: 'Dashboard', content: 'Content', replies: 'Reply Agent', schedule: 'Schedule', sources: 'Sources', settings: 'Settings', language: 'Language', github: 'GitHub', website: 'Website', killSwitch: 'Kill switch', killSwitchOn: 'Disable auto-post', killSwitchOff: 'Enable auto-post', logout: 'Log out', login: 'Log in', password: 'Password', signIn: 'Sign in', invalidLogin: 'Invalid password',
+  },
+  vi: {
+    appName: 'Threads Control', dashboard: 'Bảng điều khiển', content: 'Nội dung', replies: 'Trả lời tự động', schedule: 'Lịch đăng', sources: 'Nguồn', settings: 'Cài đặt', language: 'Ngôn ngữ', github: 'GitHub', website: 'Website', killSwitch: 'Công tắc dừng', killSwitchOn: 'Tắt tự đăng', killSwitchOff: 'Bật tự đăng', logout: 'Đăng xuất', login: 'Đăng nhập', password: 'Mật khẩu', signIn: 'Đăng nhập', invalidLogin: 'Mật khẩu sai',
   },
 };
 

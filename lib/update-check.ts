@@ -1,8 +1,5 @@
 import { APP_VERSION } from './app-version';
 
-export const UPDATE_REPOSITORY = 'yanstd888/threads-auto-poster';
-export const UPDATE_RELEASES_URL = `https://github.com/${UPDATE_REPOSITORY}/releases`;
-
 export interface UpdateInfo {
   currentVersion: string;
   latestVersion: string | null;
@@ -26,23 +23,14 @@ export function compareVersions(left: string, right: string): number {
   return 0;
 }
 
+// Update check bị vô hiệu hóa: bản build này tự chủ hoàn toàn,
+// không gọi ra ngoài (api.github.com) để kiểm tra version của repo gốc.
 export async function getLatestUpdate(): Promise<UpdateInfo> {
-  const response = await fetch(`https://api.github.com/repos/${UPDATE_REPOSITORY}/releases/latest`, {
-    headers: { Accept: 'application/vnd.github+json' },
-    signal: AbortSignal.timeout(5_000),
-    next: { revalidate: 900 },
-  });
-  if (!response.ok) throw new Error(`GitHub release lookup failed: ${response.status}`);
-  const release = await response.json() as { tag_name?: unknown; html_url?: unknown; published_at?: unknown };
-  const latestVersion = typeof release.tag_name === 'string' ? release.tag_name.replace(/^v/i, '') : null;
-  const releaseUrl = typeof release.html_url === 'string' && release.html_url.startsWith('https://github.com/')
-    ? release.html_url
-    : UPDATE_RELEASES_URL;
   return {
     currentVersion: APP_VERSION,
-    latestVersion,
-    updateAvailable: latestVersion ? compareVersions(latestVersion, APP_VERSION) > 0 : false,
-    releaseUrl,
-    publishedAt: typeof release.published_at === 'string' ? release.published_at : null,
+    latestVersion: null,
+    updateAvailable: false,
+    releaseUrl: '',
+    publishedAt: null,
   };
 }

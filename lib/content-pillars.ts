@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { getDb } from './db';
 
-export type PillarLocale = 'id' | 'en';
+export type PillarLocale = 'id' | 'en' | 'vi';
 export type PillarSourcePolicy = 'any' | 'github_repository';
 
 export interface ContentPillar {

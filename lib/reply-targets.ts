@@ -3,7 +3,7 @@ import { getDb } from './db';
 import { getContentPillars } from './content-pillars';
 
 export type ReplyTargetType = 'account' | 'keyword' | 'topic' | 'community_bundle' | 'free';
-export type ReplyLanguageMode = 'match_target' | 'id' | 'en';
+export type ReplyLanguageMode = 'match_target' | 'id' | 'en' | 'vi';
 export type ReplySearchType = 'TOP' | 'RECENT';
 
 export interface ReplyTargetConfig {

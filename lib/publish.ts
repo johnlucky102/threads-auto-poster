@@ -112,7 +112,9 @@ async function humanizeUnpublishedDraft(
 
   const postType = metadata.post_type;
   const pillarConfig = getContentPillar(metadata.pillar, db);
-  const language: 'id' | 'en' = getSetting('content_locale') === 'en' || pillarConfig?.locale === 'en' ? 'en' : 'id';
+  const contentLocaleSetting = getSetting('content_locale');
+  const pillarLocale = pillarConfig?.locale;
+  const language: 'id' | 'en' | 'vi' = contentLocaleSetting === 'en' || pillarLocale === 'en' ? 'en' : contentLocaleSetting === 'vi' || pillarLocale === 'vi' ? 'vi' : 'id';
   const seed = String(metadata.slot_time ?? metadata.created_at ?? postId);
   const retryAttempt = Math.max(0, Number(metadata.retry_count) || 0);
   const strategy = getContentStrategy(metadata.pillar, seed, retryAttempt, language);

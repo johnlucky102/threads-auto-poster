@@ -171,7 +171,9 @@ export async function DELETE(req: NextRequest) {
 export async function checkSource(url: string): Promise<{ status: 'live' | 'transient' | 'dead' | 'redirect'; httpStatus: number | null; bytes: number | null; error: string | null }> {
   try {
     let response = await fetch(url, { method: 'HEAD', redirect: 'manual', signal: AbortSignal.timeout(8_000) });
-    if (response.status === 403 || response.status === 405) {
+    // Nhiều server chặn/không hỗ trợ HEAD (403, 405, 406 Not Acceptable, 400, 501...)
+    // → fallback GET range trước khi kết luận dead.
+    if ([400, 403, 405, 406, 501].includes(response.status)) {
       response = await fetch(url, { method: 'GET', headers: { Range: 'bytes=0-4095' }, redirect: 'manual', signal: AbortSignal.timeout(8_000) });
       await response.body?.cancel();
     }

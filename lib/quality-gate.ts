@@ -13,6 +13,7 @@ export interface PostContent {
   keywords: string[];
   requiredKeywords?: string[];
   sourceUrls: string[];
+  allowedSourceUrls?: string[];
   requiredResourceUrl?: string;
   postType: 'education' | 'promotion';
   softSelling: boolean;
@@ -20,7 +21,7 @@ export interface PostContent {
   promoOffer?: string;
   promoReason?: string;
   promoWebsiteUrl?: string;
-  language?: 'id' | 'en';
+  language?: 'id' | 'en' | 'vi';
   requireAccountPositioning?: boolean;
   rejectUnverifiedOutcomeClaims?: boolean;
 }
@@ -52,25 +53,25 @@ export function runQualityGate(content: PostContent, recentPosts: string[] = [])
   const fullText = `${mainText} ${(content.replies || []).join(' ')}`.trim();
   const hook = firstSentence(mainText);
   if (content.requireAccountPositioning && !hasAccountPositioning(fullText)) {
-    reasons.push('Konten harus menyambung ke positioning akun: pekerjaan UMKM/builder dengan AI, automation, atau website');
+    reasons.push('Nội dung phải gắn với định vị tài khoản: công việc UMKM/builder với AI, automation hoặc website');
     score -= 100;
   }
   if (content.rejectUnverifiedOutcomeClaims && hasUnverifiedOutcomeClaim(fullText)) {
-    reasons.push('Klaim hasil, klien, testimoni, pendapatan, atau konversi tanpa bukti terverifikasi dilarang');
+    reasons.push('Cấm tuyên bố kết quả, khách hàng, testimoni, thu nhập hoặc chuyển đổi không có bằng chứng xác thực');
     score -= 100;
   }
   if (content.standaloneOnly && content.replies.some(Boolean)) {
-    reasons.push('Konten harus mandiri dalam satu post; balasan thread tidak dipakai');
+    reasons.push('Nội dung phải đứng riêng trong một post; không dùng replies của thread');
     score -= 100;
   }
 
   // 1. Hook check
   if (hook.length < 20) {
-    reasons.push('Hook terlalu pendek — harus kuat di kalimat pertama');
+    reasons.push('Hook quá ngắn — phải mạnh ngay ở câu đầu tiên');
     score -= 20;
   }
   if (!hasHookSignal(hook, content.language || 'id')) {
-    reasons.push('Hook harus menunjukkan masalah, kontras, pertanyaan, bukti atau observasi sumber, rasa ingin tahu yang dibayar isi, angka, atau hasil spesifik');
+    reasons.push('Hook phải thể hiện vấn đề, tương phản, câu hỏi, bằng chứng/quan sát từ nguồn, tò mò được nội dung trả lời, con số hoặc kết quả cụ thể');
     score -= 35;
   }
 
@@ -82,14 +83,14 @@ export function runQualityGate(content: PostContent, recentPosts: string[] = [])
     /tanpa (?:usaha|modal|risiko) sama sekali/i,
   ];
   if (misleadingBait.some(pattern => pattern.test(hook))) {
-    reasons.push('Hook mengandung klaim clickbait yang tidak dapat diverifikasi');
+    reasons.push('Hook chứa tuyên bố clickbait không thể xác minh');
     score -= 25;
   }
 
   // Meta's published policy is about deceptive or artificial engagement, not a secret list of words.
   // Keep natural questions, but reject explicit engagement-bait instructions.
   if (ENGAGEMENT_BAIT_PATTERNS.some(pattern => pattern.test(fullText))) {
-    reasons.push('CTA engagement bait dilarang; gunakan satu pertanyaan pengalaman yang natural');
+    reasons.push('Cấm CTA engagement bait; dùng một câu hỏi trải nghiệm tự nhiên');
     score -= 100;
   }
 
@@ -98,28 +99,28 @@ export function runQualityGate(content: PostContent, recentPosts: string[] = [])
   if (requiredKeywords.length > 0) {
     const [primaryKeyword, ...derivatives] = requiredKeywords;
     if (!containsKeyword(mainText.slice(0, 100), primaryKeyword)) {
-      reasons.push(`Kata kunci utama ("${primaryKeyword}") harus di 100 karakter awal`);
+      reasons.push(`Từ khóa chính ("${primaryKeyword}") phải nằm trong 100 ký tự đầu`);
       score -= 15;
     }
     if (derivatives.length > 0 && !derivatives.some(keyword => containsKeyword(fullText, keyword))) {
-      reasons.push('Minimal satu kata kunci turunan harus dipakai secara natural');
+      reasons.push('Phải dùng ít nhất một từ khóa phụ một cách tự nhiên');
       score -= 15;
     }
   } else {
-    reasons.push('Tidak ada rencana kata kunci SEO');
+    reasons.push('Không có kế hoạch từ khóa SEO');
     score -= 15;
   }
 
   // 3. Source check
   if (!content.sourceUrls?.length) {
-    reasons.push('Tidak ada tautan sumber');
+    reasons.push('Không có liên kết nguồn');
     score -= 25;
   } else {
     for (const url of content.sourceUrls) {
       try {
         new URL(url);
       } catch {
-        reasons.push(`Tautan tidak valid: ${url}`);
+        reasons.push(`Liên kết không hợp lệ: ${url}`);
         score -= 10;
       }
     }
@@ -127,38 +128,47 @@ export function runQualityGate(content: PostContent, recentPosts: string[] = [])
 
   // 4. Required repository/skill URL check
   if (content.requiredResourceUrl && !fullText.includes(content.requiredResourceUrl)) {
-    reasons.push(`URL ${content.requiredResourceUrl} wajib dicantumkan penuh di konten`);
+    reasons.push(`URL ${content.requiredResourceUrl} bắt buộc phải được ghi đầy đủ trong nội dung`);
     score -= 100;
   }
 
   const contentUrls = extractContentUrls(fullText);
   if (contentUrls.length > 1) {
-    reasons.push('Maksimal satu URL eksternal canonical per konten; jangan menumpuk tautan');
+    reasons.push('Tối đa một URL external canonical mỗi nội dung; không dồn nhiều liên kết');
     score -= 100;
   }
   for (const url of contentUrls) {
     if (url.protocol !== 'https:') {
-      reasons.push('URL publik harus HTTPS');
+      reasons.push('URL public phải là HTTPS');
       score -= 100;
     }
     if (url.username || url.password || LINK_SHORTENERS.has(url.hostname.toLocaleLowerCase('en-US'))) {
-      reasons.push('URL shortener atau URL dengan kredensial dilarang');
+      reasons.push('Cấm URL shortener hoặc URL chứa thông tin đăng nhập');
       score -= 100;
     }
     if ([...url.searchParams.keys()].some(key => TRACKING_PARAM.test(key))) {
-      reasons.push('URL tracking dilarang; gunakan tautan canonical');
+      reasons.push('Cấm URL tracking; dùng liên kết canonical');
       score -= 100;
+    }
+  }
+  if (content.allowedSourceUrls?.length) {
+    const allowed = new Set(content.allowedSourceUrls.map(normalizeUrlHref));
+    for (const url of contentUrls) {
+      if (!allowed.has(url.href)) {
+        reasons.push(`URL không thuộc nguồn được cấp: ${url.href}`);
+        score -= 100;
+      }
     }
   }
 
   // 5. Length check
   if (fullText.length > THREADS_LIMITS.TEXT_LIMIT * (1 + (content.replies?.length || 0))) {
-    reasons.push(`Konten terlalu panjang (${fullText.length} karakter)`);
+    reasons.push(`Nội dung quá dài (${fullText.length} ký tự)`);
     score -= 20;
   }
   const overlongPart = [mainText, ...(content.replies || [])].findIndex(part => part.length > THREADS_LIMITS.TEXT_LIMIT);
   if (overlongPart >= 0) {
-    reasons.push(`${overlongPart === 0 ? 'Post utama' : `Balasan ${overlongPart}`} melebihi ${THREADS_LIMITS.TEXT_LIMIT} karakter`);
+    reasons.push(`${overlongPart === 0 ? 'Post chính' : `Reply ${overlongPart}`} vượt quá ${THREADS_LIMITS.TEXT_LIMIT} ký tự`);
     score -= 100;
   }
 
@@ -174,7 +184,7 @@ export function runQualityGate(content: PostContent, recentPosts: string[] = [])
   ];
   for (const pattern of hardSellingPatterns) {
     if (pattern.test(fullText)) {
-      reasons.push(`Deteksi hard selling: "${pattern.source}"`);
+      reasons.push(`Phát hiện hard selling: "${pattern.source}"`);
       score -= 30;
     }
   }
@@ -182,18 +192,18 @@ export function runQualityGate(content: PostContent, recentPosts: string[] = [])
   // 6. Conversation prompt — exactly one substantive, natural question.
   const ctaCount = countNaturalQuestionCtas(fullText);
   if (ctaCount === 0) {
-    reasons.push('Konten wajib memiliki satu CTA engagement yang natural');
+    reasons.push('Nội dung bắt buộc có một CTA tương tác tự nhiên');
     score -= 40;
   }
   if (ctaCount > 1) {
-    reasons.push('Terlalu banyak CTA (maksimal 1 per postingan)');
+    reasons.push('Quá nhiều CTA (tối đa 1 mỗi bài)');
     score -= 15;
   }
 
   // 7. Core-topic duplicate check: rejects paraphrases, not only byte-identical copy.
   for (const recent of recentPosts) {
     if (topicSimilarity(fullText, recent) >= 0.4) {
-      reasons.push('Inti konten terlalu mirip dengan postingan 14 hari terakhir');
+      reasons.push('Nội dung chính quá giống bài trong 14 ngày gần nhất');
       score -= 100;
       break;
     }
@@ -202,26 +212,26 @@ export function runQualityGate(content: PostContent, recentPosts: string[] = [])
   const currentYear = String(new Date().getFullYear());
   const staleYears = (fullText.match(/\b20\d{2}\b/g) || []).filter(year => year !== currentYear);
   if (staleYears.length > 0) {
-    reasons.push(`Konten menyebut tahun lama: ${[...new Set(staleYears)].join(', ')}`);
+    reasons.push(`Nội dung nhắc năm cũ: ${[...new Set(staleYears)].join(', ')}`);
     score -= 100;
   }
 
   // 8. Education/promotion boundary
   if (content.postType === 'education' && content.promoWebsiteUrl && fullText.toLocaleLowerCase('en-US').includes(content.promoWebsiteUrl.toLocaleLowerCase('en-US'))) {
-    reasons.push(`Konten edukasi tidak boleh memuat ${content.promoWebsiteUrl} atau CTA jualan`);
+    reasons.push(`Nội dung giáo dục không được chứa ${content.promoWebsiteUrl} hoặc CTA bán hàng`);
     score -= 100;
   }
   if (content.postType === 'promotion') {
     if (!content.softSelling) {
-      reasons.push('Promosi harus soft selling');
+      reasons.push('Bài quảng bá phải là soft selling');
       score -= 20;
     }
     if (content.promoOffer && !containsKeyword(fullText, content.promoOffer)) {
-      reasons.push('Promosi wajib menyebut offer yang relevan');
+      reasons.push('Bài quảng bá bắt buộc nêu offer liên quan');
       score -= 40;
     }
     if (content.promoReason && !containsKeyword(fullText, content.promoReason)) {
-      reasons.push('Promosi wajib menyebut alasan/benefit yang relevan');
+      reasons.push('Bài quảng bá bắt buộc nêu lý do/lợi ích liên quan');
       score -= 40;
     }
   }
@@ -229,22 +239,22 @@ export function runQualityGate(content: PostContent, recentPosts: string[] = [])
   // 9. Language check
   const englishPhrases = ['in today', 'in this', 'is a', 'this is a'];
   if ((content.language || 'id') === 'id' && englishPhrases.filter(phrase => fullText.toLowerCase().includes(phrase)).length > 2) {
-    reasons.push('Konten terlalu banyak Bahasa Inggris');
+    reasons.push('Nội dung có quá nhiều tiếng Anh');
     score -= 10;
   }
 
   // 10. Hashtag check
   const hashtags = fullText.match(HASHTAG_PATTERN) || [];
   if (hashtags.length < 1 || hashtags.length > 3) {
-    reasons.push('Jumlah hashtag harus 1-3 yang relevan');
+    reasons.push('Số hashtag phải là 1-3 và liên quan');
     score -= 10;
   } else if (new Set(hashtags.map(tag => tag.toLocaleLowerCase('id-ID'))).size !== hashtags.length) {
-    reasons.push('Hashtag tidak boleh diulang');
+    reasons.push('Hashtag không được lặp lại');
     score -= 10;
   }
   const hashtagRule = content.pillar ? PILLAR_HASHTAG_RULES[content.pillar] : undefined;
   if (hashtagRule && !hashtagRule.allowed.some(tag => tag.toLocaleLowerCase('id-ID') === hashtags[0]?.toLocaleLowerCase('id-ID'))) {
-    reasons.push(`Hashtag pertama wajib ${hashtagRule.allowed.join(' atau ')}`);
+    reasons.push(`Hashtag đầu tiên bắt buộc ${hashtagRule.allowed.join(' hoặc ')}`);
     score -= 100;
   }
 
@@ -262,10 +272,18 @@ export function formatPostText(text: string): string {
     .trim();
 }
 
-export function ensureNaturalQuestionCta(text: string, replies: string[], mechanism = '', language: 'id' | 'en' = 'id'): { text: string; replies: string[] } {
+export function ensureNaturalQuestionCta(text: string, replies: string[], mechanism = '', language: 'id' | 'en' | 'vi' = 'id'): { text: string; replies: string[] } {
   const parts = [text, ...replies];
   if (countNaturalQuestionCtas(parts.join(' ')) === 1) return { text, replies };
-  const options = language === 'en'
+  const options = language === 'vi'
+    ? mechanism === 'choice_ab'
+      ? ['Bạn sẽ sửa phần nào trước: quy trình hay tính năng mới?', 'Nếu phải chọn một, bạn ưu tiên củng cố nền tảng hay thêm tính năng mới?']
+      : mechanism === 'self_diagnosis'
+        ? ['Phần nào trong quy trình của bạn hay bị kẹt ở giữa?', 'Ở đâu quy trình của bạn thường phải kiểm tra lại lần hai?']
+        : mechanism === 'counter_opinion'
+          ? ['Phần nào trong cách tiếp cận này bạn thấy cần tranh luận nhất?', 'Bạn có đồng ý ưu tiên bước này không, hay có ưu tiên khác?']
+          : ['Theo kinh nghiệm của bạn, phần nào hay bị tắc nghẽn nhất?', 'Vấn đề này thường xuất hiện ở khâu nào trong nhóm của bạn?']
+    : language === 'en'
     ? mechanism === 'choice_ab'
       ? ['Which would you fix first: the workflow or the next feature?', 'Would you fix the foundation now or add another feature first?']
       : mechanism === 'self_diagnosis'
@@ -342,11 +360,26 @@ function firstSentence(text: string): string {
   return (text.slice(0, 140).match(/^[\s\S]*?[.!?](?=\s|$)|^[\s\S]+$/)?.[0] || '').trim();
 }
 
-function hasHookSignal(hook: string, language: 'id' | 'en' = 'id'): boolean {
+function hasHookSignal(hook: string, language: 'id' | 'en' | 'vi' = 'id'): boolean {
+  if (language === 'vi') {
+    // JS \b is ASCII-only and never matches Vietnamese diacritics, so use Unicode letter lookarounds.
+    // Wordlist keeps only discriminative signals (contrast, problem, how-to, observation); overly common
+    // words (có, được, đã, đang, mà...) are deliberately excluded so the gate still separates good/bad hooks.
+    const vi = (words: string) => new RegExp(`(?<![\\p{L}])(?:${words})(?![\\p{L}])`, 'iu');
+    return [
+      /\b\d+\b/,
+      /\?$/,
+      vi('nhưng|tuy nhiên|tuy|thay vì|trong khi|so với|ngược lại|thực tế|thực ra'),
+      vi('không|chưa|lỗi|vấn đề|sai|chậm|khó|nguy|rủi ro|thất bại|tránh|lãng phí|tốn kém'),
+      vi('cách|bước|mẹo|kiểm tra|thử|so sánh|số liệu|dữ liệu|báo cáo|nghiên cứu|nên'),
+      vi('người ta|vẫn nghĩ|vẫn tưởng|cho rằng|đa số|phần lớn|theo nguồn'),
+    ].some(pattern => pattern.test(hook));
+  }
   if (language === 'en') return [
     /\b\d+\b/,
     /\?$/,
     /\b(?:instead|rather|although|but|yet|before|after|only|first|most|why|how|what|when|problem|mistake|result|cost|risk|source)\b/i,
+    /\b(?:không|chưa|đã|đang|thường|hay|nên|tránh|lỗi|vấn đề|sai|chậm|khó|quan trọng|có|được|bị)\b/i,
   ].some(pattern => pattern.test(hook));
   return [
     /\b\d+\b/,
@@ -381,10 +414,14 @@ function countNaturalQuestionCtas(text: string): number {
   const cleaned = text.replace(/(?:#[\p{L}\p{N}_]+\s*)+$/gu, '').trim();
   const tailStart = Math.max(0, cleaned.length - 280);
   const tail = cleaned.slice(tailStart);
-  const questions = [...tail.matchAll(/(?:\b(?:apa|apakah|mana|bagaimana|kenapa|kamu|kalian|pilih|pernah|sudah|masih|lebih suka|atau|tim|menurutmu|which|what|where|when|why|how|would|could|should|your|you|team|experience)\b|\b[\p{L}]+mu\b)[^?]{0,180}\?/giu)];
+  // Từ khóa câu hỏi tiếng Việt. Dùng (?<!\p{L})/(?!\p{L}) thay \b vì \b không hoạt động
+  // với ký tự có dấu (vd "Bạn", "đã"...). Từ dài xếp trước từ ngắn.
+  const questions = [...tail.matchAll(/(?:\b(?:apa|apakah|mana|bagaimana|kenapa|kamu|kalian|pilih|pernah|sudah|masih|lebih suka|atau|tim|menurutmu|which|what|where|when|why|how|would|could|should|your|you|team|experience)\b|\b[\p{L}]+mu\b|(?<![\p{L}])(?:bạn|anh|chị|em|mình|ta|đã|chưa|thường|hay|nên|thấy|nghĩ|muốn|dùng|sử dụng|thử|áp dụng|khi nào|tại sao|như thế nào|ra sao|thế nào|có thể|bao giờ)(?![\p{L}]))[^?]{0,180}\?/giu)];
   const question = questions.at(-1);
   let count = question ? 1 : 0;
   if (!question && /\bpilih(?: mana)?\s*:\s*A[.):][\s\S]{0,100}\bB[.):]/iu.test(tail)) count = 1;
+  // Dạng A/B tiếng Việt: "Bạn chọn A hay B?"
+  if (!question && /(?<![\p{L}])(?:bạn|anh|chị|mình)(?![\p{L}])[^?]{0,80}\bA[.):][\s\S]{0,60}(?:hay|hoặc|or)\s*B[.):]/iu.test(tail)) count = 1;
   return count;
 }
 
@@ -394,6 +431,14 @@ function extractContentUrls(text: string): URL[] {
     try { urls.push(new URL(match.replace(/[.,!?]+$/, ''))); } catch {}
   }
   return urls;
+}
+
+function normalizeUrlHref(value: string): string {
+  try { return new URL(value).href; } catch { return value; }
+}
+
+export function listUrlsInText(text: string): string[] {
+  return extractContentUrls(text).map(url => url.href);
 }
 
 function uniqueKeywords(keywords: string[] = []): string[] {
@@ -415,5 +460,15 @@ function topicSimilarity(left: string, right: string): number {
 const STOP_WORDS = new Set('yang dan untuk dengan dari pada ini itu di ke adalah sebagai bisa agar atau juga dalam karena buat bagi sudah akan tidak lebih jika kamu kami saya'.split(' '));
 
 function normalize(value: string): string {
-  return ` ${value.toLocaleLowerCase('id-ID').replace(/[^a-z0-9]+/gi, ' ').trim()} `;
+  // Strip dấu tiếng Việt ĐÚNG cách trước khi loại ký tự không phải a-z0-9:
+  // NFD tách dấu thành combining marks rồi bỏ chúng; đ/Đ là chữ riêng phải map thủ công.
+  // Nhờ vậy "Công nghệ" -> "cong nghe" và keyword/CTA/duplicate-check hoạt động với tiếng Việt.
+  // Tiếng Indonesia/Anh không có dấu nên hành vi không đổi.
+  return ` ${value
+    .toLocaleLowerCase('id-ID')
+    .replace(/đ/g, 'd')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '') // combining marks U+0300–U+036F
+    .replace(/[^a-z0-9]+/gi, ' ')
+    .trim()} `;
 }

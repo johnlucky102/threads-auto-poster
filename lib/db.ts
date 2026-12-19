@@ -357,8 +357,8 @@ export function initDB() {
     ['promo_ratio', '0.2'],
     ['promo_offer', 'konsultasi kebutuhan website'],
     ['promo_reason', 'agar pembaca tahu langkah perbaikan website yang paling prioritas'],
-    ['ui_locale', 'id'],
-    ['content_locale', 'id'],
+    ['ui_locale', 'vi'],
+    ['content_locale', 'vi'],
 
     ['posting_mode', 'approval'],
     ['kill_switch', 'false'],

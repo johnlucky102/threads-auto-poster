@@ -39,7 +39,7 @@ export function humanizerLintInput(text: string, replies: string[]): string {
   return [text, ...replies].map(value => value.trim()).filter(Boolean).join('\n\n');
 }
 
-export function runHumanizerLint(text: string, replies: string[], language: 'id' | 'en'): Promise<HumanizerLintReport> {
+export function runHumanizerLint(text: string, replies: string[], language: 'id' | 'en' | 'vi'): Promise<HumanizerLintReport> {
   const script = resolveHumanizerLintScript();
   const version = resolveHumanizerLintVersion();
   if (!fs.existsSync(script)) {
@@ -54,7 +54,7 @@ export function runHumanizerLint(text: string, replies: string[], language: 'id'
       script,
       '--stdin',
       '--stdin-filename', 'threads-post.txt',
-      '--lang', language,
+      '--lang', language === 'vi' ? 'en' : language, // analyzer hỗ trợ id/en; bản tiếng Việt phân tích bằng heuristic tiếng Anh
       '--domain', 'prose',
       '--no-ignore',
       '--json',

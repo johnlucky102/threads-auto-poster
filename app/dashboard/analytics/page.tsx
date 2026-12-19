@@ -176,7 +176,7 @@ export default function AnalyticsPage() {
   );
 }
 
-function LearningCard({ title, rows, metric, sample, minimum, locale }: { title: string; rows: LearningRow[]; metric: 'avg_conversations' | 'avg_redistribution'; sample: number; minimum: number; locale: 'id' | 'en' }) {
+function LearningCard({ title, rows, metric, sample, minimum, locale }: { title: string; rows: LearningRow[]; metric: 'avg_conversations' | 'avg_redistribution'; sample: number; minimum: number; locale: 'id' | 'en' | 'vi' }) {
   return <div className="bg-white rounded-lg border p-4">
     <h3 className="font-semibold mb-1">{title}</h3>
     {sample < minimum ? <p className="text-sm text-gray-500">{translateUi(locale, 'Not enough evidence yet: {sample}/{minimum} 24-hour snapshots.', { sample, minimum })}</p> : rows.length === 0 ? <p className="text-sm text-gray-500">{translateUi(locale, 'No groups have enough samples yet.')}</p> : <div className="space-y-2">{rows.map(row => <div key={row.dimension} className="flex justify-between text-sm"><span>{row.dimension}</span><span>{row[metric]} {locale === 'en' ? 'average' : 'rata-rata'} · n={row.sample_size}</span></div>)}</div>}
