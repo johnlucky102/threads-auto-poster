@@ -71,7 +71,38 @@ Base: commit snapshot của working tree lên `main` của fork `johnlucky102/th
 
 Quy tắc chung cho mọi agent: làm việc trong worktree riêng (`/c/AI/demo/threads/.worktrees/<task>`), KHÔNG đụng vào file của task khác (bảng trên), đọc `AGENTS.md` + docs của Next.js trong `node_modules/next/dist/docs/` trước khi sửa code Next, tự review diff + chạy verify đến khi PASS rồi commit theo format chuẩn và `git push -u origin <branch>`.
 
-## 4. Lệnh verify chuẩn
+## 4. Trạng thái sau khi merge 4 branch (main = 380ecc6) và DANH SÁCH CÒN LÀM
+
+Đã xong: I1 (scrub token), I2 (check:reply-agent PASS), I3 (eslint clean), I4+I5 (SSRF guard + test), I7 (de-brand), merge 4 branch vào main, full gate PASS.
+
+Còn lại, theo thứ tự ưu tiên:
+
+### A. Hoàn tất Việt hóa UI (T1) — sót thật
+1. `app/dashboard/replies/page.tsx` (và các trang khác nếu có) dùng `copy('Indonesia','English')` — với locale `vi` hiện đang hiển thị **tiếng Indonesia** (copy chỉ phân biệt id/en). Mở rộng copy 3 ngôn ngữ hoặc thêm chuỗi vi vào `lib/ui-translations.ts`.
+2. `app/dashboard/settings/page.tsx:282` — chuỗi capacity rơi về tiếng Indonesia khi locale=vi (`locale === 'en' ? ... : 'Maksimum...'`).
+3. `README.md` / `SETUP.md` / `docs/GETTING_STARTED.md` vẫn tiếng Anh — cập nhật theo fork mới (clone URL, mô tả) hoặc dịch Việt.
+4. `CHANGELOG.md` chưa có entry 0.4.0 (T6).
+
+### B. Reply Agent vi (T2 còn thiếu)
+5. `normalizeTargetConfig` trong `lib/reply-targets.ts` chỉ cho phép `language: match_target|id|en` — **thiếu 'vi'** (task-i2 phải insert trực tiếp trong test). Thêm `'vi'` + assertion trong `check-reply-agent.ts`.
+
+### C. Dọn dẹp nhỏ
+6. `check-content-and-schedule.ts` vẫn import `compareVersions/parseVersion` từ `./lib/update-check` — nay route `/api/update` đã xoá, có thể xoá hẳn `lib/update-check.ts` và chuyển 2 helper vào checker.
+7. Dọn worktree `.worktrees/*` và branch `fix/*` trên remote sau khi đã review.
+
+### D. CI hoàn chỉnh (T4)
+8. `ci.yml` / `release.yml` **chưa chạy `npm run check:reply-agent`** — thêm vào (đây từng là regression thật).
+9. Secret pattern guard trong `ci.yml` chưa bắt được `github_pat_`/`ghp_` (pattern hiện chỉ có api_key/access_token/client_secret/password) — thêm `github_pat_|ghp_|gho_|ghu_|github_token`.
+10. Phase 5.2: xác nhận CI chạy thật trên GitHub sau push (chưa xác nhận được từ local do token read-only — xem tab Actions trên web).
+
+### E. Humanizer cho bài Việt (I6/T3)
+11. `lib/humanizer-lint.ts` đang map `vi → en` (heuristic). Quyết định có chủ đích + ghi chú vào docs (hoặc chờ humanizer-lint hỗ trợ vi; TOCTOU nhỏ giữa dns.lookup và fetch đã note trong code).
+
+### F. Release-readiness công khai (T5) — theo OPEN_SOURCE_PLAN "Additional Public-Release Requirements"
+12. Viết docs còn thiếu: threat model riêng (SSRF đã vá, còn TOCTOU note), privacy notice (dữ liệu local + outbound calls), support boundaries, accessibility (keyboard/focus/mobile), backup/restore drill trong CI.
+13. Kiểm tra các mục khác của plan: rate/cost controls, audit-log export, data portability (config-transfer đã có), approval mode default.
+
+## 5. Lệnh verify chuẩn
 
 ```bash
 set -a; . ./.env.local; set +a
