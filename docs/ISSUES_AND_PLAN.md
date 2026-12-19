@@ -85,7 +85,15 @@ Quy tắc chung cho mọi agent: làm việc trong worktree riêng (`/c/AI/demo/
 
 Đã xong: I1 (scrub token), I2 (check:reply-agent PASS), I3 (eslint clean), I4+I5 (SSRF guard + test), I7 (de-brand), merge 4 branch vào main, full gate PASS.
 
-Còn lại, theo thứ tự ưu tiên:
+Còn lại, theo thứ tự ưu tiên (cập nhật 2026-12-19, branch `chore/release-0.4.0-readiness`):
+
+- ✅ **D8/D9**: `npm run check:reply-agent` đã có trong `ci.yml`/`release.yml`; secret pattern guard đã có `github_pat_|ghp_|gho_|ghu_|ghs_|github_token`.
+- ✅ **D10 xác nhận qua GitHub API**: CI chạy thật trên `johnlucky102/threads-auto-poster` — run `50488859643` (push `main`, 2026-12-19T12:43:47Z) job `verify` **success** đủ các step: `npm ci`, `tsc --noEmit`, `check-content-and-schedule.ts`, `check:reply-agent`, `build`, `npm audit`, cả 2 secret guard. (https://github.com/johnlucky102/threads-auto-poster/actions/runs/50488859643)
+- ✅ **Mục 12 (backup/restore drill trong CI)**: thêm job `backup-restore-drill` vào `.github/workflows/ci.yml` (tạo DB mẫu → backup → restore → `integrity_check` + nội dung + negative test), đã chạy thử toàn bộ step ở local PASS; drill thật trên bản copy DB thật cũng PASS (xem `docs/RELEASE_READINESS.md` mục 5).
+- ✅ **Accessibility (mục 4 của RELEASE_READINESS)**: đã thêm `aria-label` cho toàn bộ nút icon-only, `htmlFor`/`aria-label` cho toàn bộ form control, chạy axe-core offline trên HTML thật của 9 trang — các vi phạm phát hiện (select-name, button-name, label) đều đã fix; chi tiết ở `docs/RELEASE_READINESS.md` mục 4.
+- ✅ **Hermes probe**: `hermes --version` = Hermes Agent v0.19.0; probe đúng cú pháp docs PASS (in đúng `HERMES_OK`, exit 0) với `custom:mistral-pro`/`mistral-medium-latest`; `MISTRAL_API_KEY` đã có trong `%LOCALAPPDATA%\hermes\.env`. `kill_switch=true` và `posting_mode=approval` được xác nhận đọc-only trên DB thật — không publish thật.
+
+Các mục còn lại sau đợt này (lưu ý: các mục **1–10** và **12–13** bên dưới đã hoàn thành qua các đợt merge đợt 2 + branch release 0.4.0; mục **11** humanizer `vi` đã có quyết định có chủ đích + ghi chú ở `docs/RELEASE_READINESS.md` mục 6):
 
 ### A. Hoàn tất Việt hóa UI (T1) — sót thật
 1. `app/dashboard/replies/page.tsx` (và các trang khác nếu có) dùng `copy('Indonesia','English')` — với locale `vi` hiện đang hiển thị **tiếng Indonesia** (copy chỉ phân biệt id/en). Mở rộng copy 3 ngôn ngữ hoặc thêm chuỗi vi vào `lib/ui-translations.ts`.

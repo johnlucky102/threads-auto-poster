@@ -192,8 +192,9 @@ function CredentialsInner() {
         <h2 className="font-semibold text-lg mb-4">{ui('Threads API Token Manual')}</h2>
 
         <div className="mb-4">
-          <label className="block text-sm font-medium mb-1">{ui('Threads username')}</label>
+          <label htmlFor="threads-username" className="block text-sm font-medium mb-1">{ui('Threads username')}</label>
           <input
+            id="threads-username"
             type="text"
             value={threadsUsername}
             onChange={(e) => setThreadsUsername(e.target.value)}
@@ -203,9 +204,10 @@ function CredentialsInner() {
         </div>
 
         <div className="mb-4">
-          <label className="block text-sm font-medium mb-1">{ui('Access Token')}</label>
+          <label htmlFor="access-token" className="block text-sm font-medium mb-1">{ui('Access Token')}</label>
           <div className="relative">
             <input
+              id="access-token"
               type={showToken ? 'text' : 'password'}
               value={token}
               onChange={(e) => setToken(e.target.value)}
@@ -213,17 +215,21 @@ function CredentialsInner() {
               placeholder="Enter Threads access token"
             />
             <button
+              type="button"
               onClick={() => setShowToken(!showToken)}
               className="absolute right-2 top-1/2 -translate-y-1/2"
+              aria-label={showToken ? ui('Hide token') : ui('Show token')}
+              aria-pressed={showToken}
             >
-              {showToken ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              {showToken ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
             </button>
           </div>
         </div>
 
         <div className="mb-4">
-          <label className="block text-sm font-medium mb-1">{ui('Expires at (optional)')}</label>
+          <label htmlFor="expires-at" className="block text-sm font-medium mb-1">{ui('Expires at (optional)')}</label>
           <input
+            id="expires-at"
             type="datetime-local"
             value={expiresAt}
             onChange={(e) => setExpiresAt(e.target.value)}

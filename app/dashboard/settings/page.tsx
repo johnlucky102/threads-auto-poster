@@ -235,8 +235,9 @@ export default function SettingsPage() {
         <h2 className="font-semibold text-lg mb-4">{ui('Posting Schedule')}</h2>
         <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
           <div>
-            <label className="block text-sm font-medium mb-1">{ui('Posts per day')}</label>
+            <label htmlFor="posts-per-day" className="block text-sm font-medium mb-1">{ui('Posts per day')}</label>
             <input
+              id="posts-per-day"
               type="number" min="1"
               value={settings.posts_per_day || '3'}
               onChange={(e) => handleUpdate('posts_per_day', e.target.value)}
@@ -244,8 +245,9 @@ export default function SettingsPage() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">{ui('Active hours start')}</label>
+            <label htmlFor="active-hours-start" className="block text-sm font-medium mb-1">{ui('Active hours start')}</label>
             <input
+              id="active-hours-start"
               type="number" min="0" max="23"
               value={settings.active_hours_start || '8'}
               onChange={(e) => handleUpdate('active_hours_start', e.target.value)}
@@ -253,8 +255,9 @@ export default function SettingsPage() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">{ui('Active hours end')}</label>
+            <label htmlFor="active-hours-end" className="block text-sm font-medium mb-1">{ui('Active hours end')}</label>
             <input
+              id="active-hours-end"
               type="number" min="0" max="23"
               value={settings.active_hours_end || '20'}
               onChange={(e) => handleUpdate('active_hours_end', e.target.value)}
@@ -262,8 +265,9 @@ export default function SettingsPage() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">{pick('Khoảng cách tối thiểu giữa các bài (phút)', 'Jarak minimum post (menit)', 'Minimum post gap (minutes)')}</label>
+            <label htmlFor="min-post-gap" className="block text-sm font-medium mb-1">{pick('Khoảng cách tối thiểu giữa các bài (phút)', 'Jarak minimum post (menit)', 'Minimum post gap (minutes)')}</label>
             <input
+              id="min-post-gap"
               type="number" min="5" max="120"
               value={settings.minimum_post_gap_minutes || '20'}
               onChange={(e) => handleUpdate('minimum_post_gap_minutes', e.target.value)}
@@ -271,8 +275,9 @@ export default function SettingsPage() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">{ui('Timezone')}</label>
+            <label htmlFor="timezone" className="block text-sm font-medium mb-1">{ui('Timezone')}</label>
             <input
+              id="timezone"
               type="text"
               value={settings.timezone || 'UTC'}
               onChange={(e) => handleUpdate('timezone', e.target.value)}
@@ -368,8 +373,9 @@ export default function SettingsPage() {
         <p className="mt-3 text-xs text-gray-500">{pick('Trọng số của pillar đang bật tự động được chuẩn hóa về tổng 100% sau mỗi lần thêm hoặc sửa.', 'Bobot pillar aktif otomatis dinormalisasi menjadi total 100% setelah tambah atau edit.', 'Active pillar weights are automatically normalized to 100% after every add or edit.')}</p>
 
         <div className="mt-5">
-          <label className="block text-sm font-medium mb-1">{pick('Tỷ lệ quảng cáo (tối đa 20%)', 'Rasio promo (maks. 20%)', 'Promo ratio (max 20%)')}</label>
+          <label htmlFor="promo-ratio" className="block text-sm font-medium mb-1">{pick('Tỷ lệ quảng cáo (tối đa 20%)', 'Rasio promo (maks. 20%)', 'Promo ratio (max 20%)')}</label>
           <input
+            id="promo-ratio"
             type="range" min="0" max="20"
             value={parseFloat(settings.promo_ratio || '0.2') * 100}
             onChange={(e) => handleUpdate('promo_ratio', (parseInt(e.target.value) / 100).toString())}
@@ -438,8 +444,9 @@ export default function SettingsPage() {
 
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-sm">{ui('Posting mode')}</span>
+            <span className="text-sm" id="posting-mode-label">{ui('Posting mode')}</span>
             <select
+              aria-labelledby="posting-mode-label"
               value={settings.posting_mode || 'approval'}
               onChange={(e) => handleUpdate('posting_mode', e.target.value)}
               className="border rounded px-2 py-1 text-sm"
@@ -468,8 +475,9 @@ export default function SettingsPage() {
           </div>
 
           <div className="flex items-center justify-between">
-            <span className="text-sm">{ui('Hermes model')}</span>
+            <span className="text-sm" id="hermes-model-label">{ui('Hermes model')}</span>
             <input
+              aria-labelledby="hermes-model-label"
               type="text"
               value={settings.hermes_model || 'default'}
               onChange={(e) => handleUpdate('hermes_model', e.target.value)}
@@ -478,8 +486,9 @@ export default function SettingsPage() {
           </div>
 
           <div className="flex items-center justify-between">
-            <span className="text-sm">{ui('Hermes profile')}</span>
+            <span className="text-sm" id="hermes-profile-label">{ui('Hermes profile')}</span>
             <input
+              aria-labelledby="hermes-profile-label"
               type="text"
               value={settings.hermes_profile || 'default'}
               onChange={(e) => handleUpdate('hermes_profile', e.target.value)}

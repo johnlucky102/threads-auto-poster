@@ -30,3 +30,49 @@ jobs:
       - name: Secret pattern guard
         run: |
           ! git grep -nEI '(api[_-]?key|access[_-]?token|client[_-]?secret|password|github_token)[[:space:]]*[:=][[:space:]]*["'"'"']?[A-Za-z0-9_+/=-]{20,}|(github_pat_|ghp_|gho_|ghu_|ghs_)[A-Za-z0-9_]{20,}' -- ':!*.md' ':!*.example'
+
+  backup-restore-drill:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Create sample SQLite database
+        run: |
+          node --input-type=module <<'NODE'
+          import { DatabaseSync } from 'node:sqlite';
+          import { mkdirSync } from 'node:fs';
+          mkdirSync('tmp/drill/data', { recursive: true });
+          const db = new DatabaseSync('tmp/drill/data/app.db');
+          db.exec('CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+          db.exec('CREATE TABLE posts (id INTEGER PRIMARY KEY, text TEXT NOT NULL)');
+          db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)').run('kill_switch', 'true');
+          db.prepare('INSERT INTO posts (text) VALUES (?)').run('sample post');
+          db.close();
+          NODE
+      - name: Backup sample database
+        run: THREADS_DATA_DIR=tmp/drill/data BACKUP_DIR=tmp/drill/backups bash scripts/backup.sh
+      - name: Restore into temp dir and verify integrity
+        run: |
+          BK=$(ls tmp/drill/backups/app-*.db | head -1)
+          THREADS_DATA_DIR=tmp/drill/restored RESTORE_CONFIRM=YES bash scripts/restore.sh "$BK"
+          node --input-type=module - tmp/drill/restored/app.db <<'NODE'
+          import { DatabaseSync } from 'node:sqlite';
+          const db = new DatabaseSync(process.argv[2], { readOnly: true });
+          const r = db.prepare('PRAGMA integrity_check').get();
+          if (r?.integrity_check !== 'ok') throw new Error('integrity_check failed: ' + r?.integrity_check);
+          const posts = db.prepare('SELECT COUNT(*) c FROM posts').get().c;
+          const kill = db.prepare("SELECT value FROM settings WHERE key = 'kill_switch'").get()?.value;
+          if (posts !== 1 || kill !== 'true') throw new Error('restored content mismatch');
+          db.close();
+          console.log('backup-restore drill: integrity ok, content ok');
+          NODE
+      - name: Negative test — restore without RESTORE_CONFIRM must fail
+        run: |
+          BK=$(ls tmp/drill/backups/app-*.db | head -1)
+          if THREADS_DATA_DIR=tmp/drill/refused bash scripts/restore.sh "$BK"; then
+            echo 'restore was not refused without RESTORE_CONFIRM' >&2
+            exit 1
+          fi
+          test ! -e tmp/drill/refused/app.db

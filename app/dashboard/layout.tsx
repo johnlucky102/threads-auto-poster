@@ -80,8 +80,8 @@ function DashboardShell({ children, settings }: { children: React.ReactNode; set
           })}
         </nav>
         <div className="border-t-[3px] border-black p-4">
-          <label className="mb-1 block text-xs font-bold uppercase tracking-wide">{t.language}</label>
-          <select value={locale} onChange={event => void setLocale(event.target.value as AppLocale)} className="mb-3 w-full px-2 py-2 text-sm"><option value="vi">Tiếng Việt</option><option value="id">Bahasa Indonesia</option><option value="en">English</option></select>
+          <label htmlFor="locale-select" className="mb-1 block text-xs font-bold uppercase tracking-wide">{t.language}</label>
+          <select id="locale-select" value={locale} onChange={event => void setLocale(event.target.value as AppLocale)} className="mb-3 w-full px-2 py-2 text-sm"><option value="vi">Tiếng Việt</option><option value="id">Bahasa Indonesia</option><option value="en">English</option></select>
 
           <button onClick={toggleKillSwitch} disabled={loading} className={`mb-2 flex w-full items-center justify-center gap-2 px-3 py-2 text-sm ${killSwitch ? 'bg-gray-100 text-gray-800' : 'bg-green-100 text-green-800'}`}>{killSwitch ? `${t.killSwitch}: ON` : `${t.killSwitch}: OFF`}</button>
           <button onClick={logout} className="flex w-full items-center justify-center gap-2 bg-pink-300 px-3 py-2 text-sm text-black"><LogOut className="h-4 w-4" strokeWidth={2.5} />{t.logout}</button>
