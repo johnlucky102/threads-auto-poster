@@ -2,13 +2,16 @@
 
 All notable project changes are recorded here.
 
-## 0.4.0 - unreleased
+## 0.4.0 - 2026-12-19
 
 ### Added
 
 - Vietnamese (`vi`) UI locale end-to-end: full `vi` dictionary in `lib/ui-translations.ts`, three-language `copy(vi, id, en)` across the Reply Agent page, three-branch strings on the Settings page (daily-capacity hint, pillar/composition forms, kill switch), and a `VI` option for pillar/composition language. `vi` is the default `ui_locale`.
 - Reply Agent positioning terms per language (`id`/`en`/`vi`) selected by `detectReplyLanguage`, so Vietnamese posts are scored correctly by the reply quality gate; `npm run check:reply-agent` covers both `id` and `vi` cases.
 - CI: `npm run check:reply-agent` added to the CI and release workflows, and secret-pattern guards extended with `github_pat_`/`ghp_`/`gho_`/`ghu_`/`ghs_`/`github_token`.
+- CI: new `backup-restore-drill` job — builds a sample SQLite DB with `node:sqlite`, runs `scripts/backup.sh`, restores with `RESTORE_CONFIRM=YES scripts/restore.sh` into a temp dir, asserts `PRAGMA integrity_check = ok` plus content match, and a negative test that restore without `RESTORE_CONFIRM` is refused. No real env needed.
+- Accessibility: accessible names (`aria-label`, 3 locales) for all icon-only buttons (source check/delete, show/hide token), `aria-hidden` on decorative icons, `htmlFor`+`id` linking every visible label to its input/select in credentials/settings/sidebar language picker, `aria-label`/`aria-labelledby` for placeholder-only and span-labelled controls in sources/settings. Offline axe-core audit (jsdom) run over the real HTML of all 9 pages.
+- Release docs: `docs/RELEASE_READINESS.md` updated with the real backup/restore drill results, the accessibility audit results, and the clean-clone acceptance procedure.
 
 ### Changed
 
